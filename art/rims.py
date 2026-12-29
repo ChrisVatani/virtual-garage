@@ -12,7 +12,7 @@ def marked(*a,**k):
     return _wheel(*a,**k)
 PH=dict(sedan='sedan',sports='sports',hatch='hatch',suv='suv',sportbike='plain',cruiser='cruiser')
 def out(rim,k,sh): rim[k,:3]=(sh[k]*36)[:,None]; rim[k,3]=255
-DRAFT={'e36':'02','e46':'03','e92':'04'}; PH.update({k:k for k in DRAFT})
+DRAFT={}; PH.update({k:k for k in DRAFT})
 def placeholder(n):
     models.wheel=marked; models.plain=lambda:models.sportbike(False); prims,L=getattr(models,PH[n])(); d=f'../assets/vehicles/{DRAFT[n]}' if n in DRAFT else f'../assets/placeholders/{n}'
     for v in VIEWS:
@@ -23,7 +23,7 @@ def placeholder(n):
         lo,hi=np.percentile(sh[k],[4,96]); sh=np.clip(np.interp(sh,[lo,max(hi,lo+1)],[1.5,6.6]),0,7).round().astype(int); out(rim,k,sh); Image.fromarray(rim).save(f'{d}/{v}_rim.png',optimize=True)
     return n,int(k.sum())
 # x, radius, wheel face y, rim radius / tire radius
-WH={'01':(4.35,[(.79,.304,.83),(3.355,.304,.84)],.80),'11':(4.55,[(.985,.35,.93),(3.442,.367,.945)],.84),'22':(2.07,[(.31,.30,.065),(1.785,.334,.10)],.84)}
+WH={'01':(4.35,[(.79,.304,.83),(3.355,.304,.84)],.80),'02':(4.433,[(.745,.312,.85),(3.445,.312,.86)],.82),'03':(4.492,[(.77,.327,.885),(3.501,.327,.895)],.82),'04':(4.615,[(.80,.338,.90),(3.561,.338,.91)],.82),'11':(4.55,[(.985,.35,.93),(3.442,.367,.945)],.84),'22':(2.07,[(.31,.30,.065),(1.785,.334,.10)],.84)}
 def approved(vid):
     L,ws,rr=WH[vid]; d=f'../assets/vehicles/{vid}'; n=[]
     for view in VIEWS:

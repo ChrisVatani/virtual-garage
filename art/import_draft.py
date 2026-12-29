@@ -56,17 +56,19 @@ base[bm,:3]=pal[((c[:,None]-pal[None])**2@np.array([.3,.5,.2])).argmin(1)]; base
 d=f'../assets/vehicles/{vid}'; o=np.array(Image.open(f'{gd}/{view}_base.png'))[...,3]|np.array(Image.open(f'{gd}/{view}_paint.png'))[...,3]
 print('overlap with guide outline: %.1f%%'%(100*(a&(o>0)).sum()/(a|(o>0)).sum()),'paint px',mag.sum(),'base px',bm.sum())
 # tyres and arches come from the measured guide, so a draft can never resize the wheels
-WH={'01':(4.35,[(.79,.304,.83),(3.355,.304,.84)]),'11':(4.55,[(.985,.35,.93),(3.442,.367,.945)]),'22':(2.07,[(.31,.30,.065),(1.785,.334,.10)])}
+WH={'01':(4.35,[(.79,.304,.83),(3.355,.304,.84)]),'02':(4.433,[(.745,.312,.85),(3.445,.312,.86)]),'03':(4.492,[(.77,.327,.885),(3.501,.327,.895)]),'04':(4.615,[(.80,.338,.90),(3.561,.338,.91)]),'11':(4.55,[(.985,.35,.93),(3.442,.367,.945)]),'22':(2.07,[(.31,.30,.065),(1.785,.334,.10)])}
 if vid in WH:
     L,ws=WH[vid]; _,_,sc,_c,r_,u_=VIEWS[view]; oy=H*.655 if view=='iso' else H-10; gB=np.array(Image.open(f'{gd}/{view}_base.png'))
     jj,ii=np.meshgrid(np.arange(W)+.5,np.arange(H)+.5)
     for cx,r,yo in ws:
         X=(jj-W/2)*sc-yo*r_[1]; Y=(oy-ii)*sc-yo*u_[1]          # solve for x,z on the wheel plane
         xx=X/r_[0]; zz=(Y-xx*u_[0])/u_[2]; dd=np.hypot(xx+L/2-cx,zz-r)
-        k=(dd>r*.86)&(dd<r+(.02 if vid=='22' else .10))&(gB[...,3]|gp[...,3]>0); base[k]=gB[k]; paint[k]=gp[k]
+        k=(dd>r*.86)&(dd<r+(.02 if vid=='22' else .10))&(gB[...,3]|gp[...,3]>0)&~((vid in('02','03','04'))&(dd>r)&(gB[...,:3].max(2)>70)); base[k]=gB[k]; paint[k]=gp[k]
 if (vid,view)==('22','iso'):   # the draft crop ended above the front wheel: that part comes from the guide
     gB=np.array(Image.open(f'{gd}/iso_base.png')); yy,xx=np.mgrid[:H,:W]; k=(yy>=84)&(xx<92)|(yy>=88); base[k]=gB[k]; paint[k]=gp[k]
 if (vid,view)==('22','side'):   # drop the made-up badge on the fairing
     yy,xx=np.mgrid[:H,:W]; box=(yy>116)&(yy<129)&(xx>149)&(xx<164); k=box&(base[...,3]>0); v=int(np.median(paint[box&(paint[...,3]>0)][:,0])); base[k]=0; paint[k]=(v,v,v,255)
+if (vid,view)==('02','side'):   # red seats came over from the style reference: neutral dark instead
+    yy,xx=np.mgrid[:H,:W]; b=base.astype(int); k=(yy<96)&(xx>110)&(xx<250)&(b[...,0]-b[...,2]>14)&(b[...,3]>0); base[k,:3]=pal[((pal-np.array([34,36,44]))**2).sum(1).argmin()]
 out=opt[0] if opt else d; os.makedirs(out,exist_ok=True)
 Image.fromarray(base).save(f'{out}/{view}_base.png',optimize=True); Image.fromarray(paint).save(f'{out}/{view}_paint.png',optimize=True)
