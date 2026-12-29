@@ -1,6 +1,13 @@
 const t=require('node:test'),a=require('node:assert');const c=require('../src/core.js');
 const N='2026-06-30',V={id:'v',status:'active'},S={idleDays:120};let n=0;
 const ev=(type,date,km,x={})=>({id:'e'+(++n),vehicleId:'v',type,date,createdAt:String(n).padStart(5,'0'),odo:km==null?null:{km},data:{},...x});
+const cost=(type,date,cost,currency,x={})=>ev(type,date,null,{category:'',data:{...(cost==null?{}:{cost,currency}),...x}});
+t('spending: split by type, currencies apart, planned and deleted left out, missing costs counted',()=>{const L=[cost('service','2026-06-01',1000,'THB'),cost('repair','2026-05-01',500.5,'THB',{status:'done'}),cost('mod','2024-01-01',9000,'THB',{status:'installed'}),cost('mod','2026-01-01',99999,'THB',{status:'planned'}),cost('service','2026-06-02',80,'USD'),cost('service','2026-06-03',null),{...cost('service','2026-06-04',7,'THB'),deletedAt:'x'}],r=c.spend(L);
+  a.deepEqual(r.list.map(x=>[x.cur,x.total,x.service,x.repair,x.mod]),[['THB',10500.5,1000,500.5,9000],['USD',80,80,0,0]]);a.equal(r.missing,1);a.equal(r.planned,1);a.equal(r.list[0].vehicles.v,10500.5);
+  a.equal(c.spend(L,c.periodStart('12m',N)).list[0].total,1500.5);a.equal(c.periodStart('year',N),'2026-01-01');a.equal(c.periodStart('12m',N),'2025-07-01')});
+t('CSV: quotes, line breaks, Thai, and no live formulas',()=>{const s=c.csv([['a,b','say "hi"','x\ny','น้ำมัน','=1+1','-5',-5,1234.5,null]]);a.equal(s,'\ufeff"a,b","say ""hi""'+'","x\ny",น้ำมัน,\'=1+1,\'-5,-5,1234.5,\r\n')});
+t('CSV export: one row per live record, plate and VIN only on request',()=>{const v={id:'v',catalogId:'01',nickname:'Ziggy',status:'active',details:{plate:'SECRET1',vin:'SECRET2',year:'1989'}},e=[ev('service','2026-01-02',1000,{title:'Oil',category:'Oil',odo:{km:1000,value:1000,unit:'km'},data:{cost:12.5,currency:'THB',items:['Oil'],due:{Oil:{nextKm:2000}}}}),{...ev('drive','2026-01-03'),deletedAt:'x'}],r=c.recordsCsv([v],e,[],'km').trim().split('\r\n');a.equal(r.length,2);a.equal(r[0].split(',').length,r[1].split(',').length);a.match(r[1],/^2026-01-02,Ziggy,BMW M3 E30,Service,Oil,Oil,,1000,km,,,,,12.5,THB,Oil: 2000 km/);
+  const F=[['year','Year'],['plate','Plate'],['vin','VIN']],q=p=>c.vehiclesCsv([v],e,F,'km',p);a.doesNotMatch(q(false),/SECRET|Plate|VIN/);a.match(q(true),/1989,SECRET1,SECRET2/)});
 t('27 catalog entries, 20 cars, 7 bikes',()=>{a.equal(c.CATALOG.length,27);a.equal(c.CATALOG.filter(x=>x.kind==='bike').length,7)});
 t('unknown last driven is unknown, not 0 or idle',()=>{const i=c.idle(V,[],[],S,N);a.equal(i.days,null);a.equal(i.level,'unknown')});
 t('last driven uses drive date, not logging order',()=>{const e=[ev('drive','2026-06-01'),ev('drive','2026-01-01')];a.equal(c.lastDrive(e),'2026-06-01')});

@@ -1,5 +1,5 @@
 /* Offline copy of the app files. Your records are in IndexedDB and are never touched here. */
-const C='vg-app-3f0c9bd77d',F=['./','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png'];
+const C='vg-app-c75d8c3751',F=['./','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('vg-app-')&&n!==C).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;

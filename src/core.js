@@ -9,7 +9,7 @@ const CAT=Object.fromEntries(CATALOG.map(c=>[c.id,c]));
 /* catalog entries grouped by make: makes A to Z, catalog order inside each */
 const byMake=L=>[...new Set(L.map(c=>c.make))].sort((a,b)=>a.localeCompare(b)).map(m=>[m,L.filter(c=>c.make===m)]);
 const BODIES={sedan:'Sedan / coupe',sports:'Sports car',hatch:'Hatchback',suv:'SUV / MPV',sportbike:'Sport bike',cruiser:'Cruiser'};
-const OWN_ART=['01','02','03','04','05','06','07','08','09','10','11','12','13','14','15','16','17','18','19','20','21','22','23','24','25','26','27'],APPROVED_ART=['01','02','03','04','05','06','07','08','09','10','11','22'];
+const OWN_ART=['01','02','03','04','05','06','07','08','09','10','11','12','13','14','15','16','17','18','19','20','21','22','23','24','25','26','27'],APPROVED_ART=['01','02','03','04','05','06','07','08','09','10','11','12','13','14','15','16','17','18','19','20','21','22','23','24','25','26','27'];
 const PAINTS=[['White','#f2f2ef'],['Silver','#b9c0c6'],['Grey','#6b7178'],['Black','#101014'],['Red','#c8102e'],['Orange','#e8641b'],['Yellow','#f0c419'],['Green','#1f7a4a'],['Blue','#2f6fb0'],['Purple','#5b3a8c']];
 const RIMS=[['White','#f2f2ef'],['Silver','#c3cad0'],['Gunmetal','#565c66'],['Black','#101014'],['Gold','#c79a3b'],['Bronze','#8a5a34'],['Red','#c8102e'],['Blue','#2f6fb0']];
 const STATUS={active:'Active',temp:'Temporarily stored',long:'Long-term stored',repair:'Under repair',unroad:'Not roadworthy'};
@@ -96,7 +96,34 @@ function checkBackup(b){
   for(const x of[...d.documents,...d.alertActions,...d.parking.map(p=>({id:p.id,vehicleId:p.id}))]) if(!x.id||!ids.has(x.vehicleId)) return 'The backup contains records that belong to no vehicle.';
   for(const x of d.documents) if(typeof x.base64!=='string'||(x.eventId&&!ev.has(x.eventId))) return 'The backup contains a damaged upload.';
   return null }
+/* Money spent on services, repairs and modifications. Currencies are never added together; planned mods are not spending. */
+const isPlanned=e=>e.type==='mod'&&e.data.status==='planned';
+function spend(evs,from=''){
+  const by={}; let missing=0,planned=0;
+  for(const e of evs){ if(!live(e)||!['service','repair','mod'].includes(e.type)||e.category==='Storage check'||e.date<from&&!isPlanned(e)) continue;
+    if(isPlanned(e)){planned++;continue}
+    if(e.data.cost==null){missing++;continue}
+    const cur=e.data.currency||'?', r=by[cur]||(by[cur]={cur,total:0,service:0,repair:0,mod:0,n:0,vehicles:{}});
+    r.total+=e.data.cost;r[e.type]+=e.data.cost;r.n++;r.vehicles[e.vehicleId]=(r.vehicles[e.vehicleId]||0)+e.data.cost }
+  return {list:Object.values(by).sort((a,b)=>b.n-a.n||(a.cur<b.cur?-1:1)),missing,planned} }
+const periodStart=(p,now=today())=>p==='all'?'':p==='year'?now.slice(0,4)+'-01-01':addDays(now,-364);
+/* CSV: quoted where needed, and text that a spreadsheet would run as a formula is made plain text. The mark at the start keeps Thai readable in Excel. */
+const cell=v=>{if(v==null)return'';if(typeof v==='number')return String(+v.toFixed(2));let s=String(v);if(/^\s*[=+\-@]|^[\t\r]/.test(s))s="'"+s;return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+const csv=rows=>'\ufeff'+rows.map(r=>r.map(cell).join(',')).join('\r\n')+'\r\n';
+const TYPE_CSV={drive:'Drive',odometer:'Mileage',service:'Service',repair:'Repair',mod:'Modification',doc:'File',performance:'Performance',inspect:'Inspection'};
+function recordsCsv(vehicles,events,docs,unit){
+  const V=new Map(vehicles.map(v=>[v.id,v])),D={};for(const d of docs)if(d.eventId)(D[d.eventId]=D[d.eventId]||[]).push(d.name);
+  const km=k=>k==null?null:Math.round(fromKm(k,unit)), head=['Date','Vehicle','Model','Type','Title','Category','Status','Odometer','Odometer unit','Workshop','Parts','Brand','Part number','Cost','Currency','Next due','Completed',...PERF.map(([,l,u])=>`${l} (${u})`),'Test conditions','Test device','Data source','Notes','Files','Times corrected','Sample data','Vehicle ID','Record ID'];
+  const rows=events.filter(e=>live(e)&&V.has(e.vehicleId)).sort((a,b)=>-byNewest(a,b)).map(e=>{const v=V.get(e.vehicleId),d=e.data,x=d.values||{};
+    return [e.date,displayName(v),officialName(v),TYPE_CSV[e.type]||e.type,e.title,e.category,e.type==='repair'?REPAIR_STATUS[d.status]:e.type==='mod'?MOD_STATUS[d.status]:'',e.odo?e.odo.value:null,e.odo?e.odo.unit:'',d.workshop,d.parts,d.brand,d.partno,d.cost,d.cost!=null?d.currency:'',
+      e.type==='service'?serviceItems(e).filter(i=>i.nextDate||i.nextKm!=null).map(i=>i.category+': '+[i.nextDate,i.nextKm!=null&&km(i.nextKm)+' '+unit].filter(Boolean).join(' or ')).join('; '):'',d.doneDate,
+      ...PERF.map(([k])=>x[k]),d.conditions,d.device,d.source,[e.notes,d.impact&&'Impact: '+d.impact].filter(Boolean).join(' '),(D[e.id]||[]).join('; '),(e.revisions||[]).length,e.sample?'Yes':'',v.id,e.id]});
+  return csv([head,...rows]) }
+function vehiclesCsv(vehicles,events,fields,unit,priv){
+  const F=fields.filter(([k])=>priv||!/plate|vin/i.test(k)),by={};for(const e of events)(by[e.vehicleId]=by[e.vehicleId]||[]).push(e);
+  const head=['Vehicle','Model','Status','Archived','Mileage','Unit','Mileage date','Last driven',...F.map(f=>f[1]),'Notes','Records','Sample data','Vehicle ID'];
+  return csv([head,...vehicles.map(v=>{const ev=by[v.id]||[],m=mileage(ev),d=v.details||{};return [displayName(v),officialName(v),STATUS[v.status],v.archived?'Yes':'',m?Math.round(fromKm(m.km,unit)):null,m?unit:'',m?m.date:'',lastDrive(ev),...F.map(([k])=>d[k]),d.notes,ev.filter(live).length,v.sample?'Yes':'',v.id]})]) }
 /* 8 paint shades from one colour (same maths as art/render.py) */
 function paintRamp(hex){const c=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)),lum=(c[0]*.3+c[1]*.59+c[2]*.11)/255,dk=[14,12,30],hi=[255,250,240],o=[];
   for(let i=0;i<8;i++){const k=i-4.6;o.push(c.map((x,j)=>{let r;if(k<0){const f=-k/4.6*(lum<.75?.8:.56);r=x*(1-f)+dk[j]*f*(lum>.12?1:.5)}else r=x+Math.max(0,hi[j]-x)*(k/2.4)*(lum>.12?.26:.30); if(lum<=.12)r+=[20,21,28][j]*i/7;return Math.max(0,Math.min(255,r))|0}))}return o}
-if(typeof module!=='undefined')module.exports={CATALOG,byMake,serviceItems,cleanItems,checkOdo,idle,services,mileage,lastDrive,storageCheck,matches,checkBackup,addDays,daysBetween,validDate,paintRamp,toKm,fromKm,sniff,today,APP};
+if(typeof module!=='undefined')module.exports={spend,periodStart,csv,recordsCsv,vehiclesCsv,CATALOG,byMake,serviceItems,cleanItems,checkOdo,idle,services,mileage,lastDrive,storageCheck,matches,checkBackup,addDays,daysBetween,validDate,paintRamp,toKm,fromKm,sniff,today,APP};
