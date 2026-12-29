@@ -1,0 +1,5 @@
+__pycache__/
+art/drafts/
+node_modules/
+*.zip
+virtual-garage-backup-*.json

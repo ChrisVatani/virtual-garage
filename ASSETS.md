@@ -1,0 +1,18 @@
+# Virtual Garage: build and asset record
+
+Open `virtual-garage.html` (double-click). It needs nothing else in this folder.
+
+Build: `python3 build.py` (writes `virtual-garage.html` and `docs/`). Tests: `node --test tests/core.test.js`, `node tests/web.js` and `node tests/e2e.js [flow|records|backup|scale|look|colors|phone]`. Generator drafts are not in the repository.
+
+| Asset | Source | Status |
+|---|---|---|
+| 01 BMW M3 E30, both views | Generated on Higgsfield from an original geometry guide (`art/models.py`) and the owner's reference image, then reduced to the pixel grid, shared palette and paint layer by `art/import_draft.py` | Approved by the owner, 28 Dec 2026 |
+| 11 Porsche 911 GT3 RS, 22 Ducati Panigale V4 R | Generated on Higgsfield from original guides (`art/models.py`), then `art/import_draft.py`. The Panigale garage view keeps its front wheel from the guide | Approved by the owner, 28 Dec 2026 |
+| Six body-type placeholders, workshop props | Original render, `art/models.py`, `art/props.py` | Placeholder / final props |
+| Barlow, Silkscreen fonts | SIL Open Font License, `assets/fonts` | Final |
+
+Grid: isometric 192x144 at 4 cm per pixel, side 320x160 at 1.6 cm per pixel. Paint layer: 8 grey shades (value / 36).
+Vehicle names and badges belong to their owners. Check trademark rules before any public or commercial release.
+
+## Rim layer (29 Dec 2026)
+Each of the 9 art sets has `iso_rim.png` and `side_rim.png`: gray shades of the rim metal only, made by `art/rims.py`. The app draws them over the base only when an owner picks a rim color, so "Original" is always the untouched approved art. Tires, brake discs, calipers, center caps and fork legs are not in this layer. No generator was used and no base or paint file changed.

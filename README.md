@@ -1,1 +1,9 @@
-# virtual-garage
+# Virtual Garage
+
+A pixel-art garage for tracking drives, mileage, service, repairs and modifications.
+
+- **Private by design:** records and uploads stay in your browser on your device. There is no server, account or tracking.
+- **No sync:** each browser has its own garage. Move data with Settings > Save backup file / Restore from file. Backups contain your private details: never commit one here.
+- `docs/` is the web version (GitHub Pages). `virtual-garage.html` is the same app as one offline file.
+
+Build and asset notes: [ASSETS.md](ASSETS.md). Vehicle names and badges belong to their owners; this is an unofficial personal project.
