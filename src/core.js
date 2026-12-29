@@ -6,8 +6,10 @@ const CATALOG=[
 ['21','Honda','CBR1000RR-R Fireblade','','sportbike'],['22','Ducati','Panigale V4 R','','sportbike'],['23','Ducati','Panigale V4 SP','','sportbike'],['24','Harley-Davidson','Low Rider S','','cruiser'],['25','Harley-Davidson','Road Glide','','cruiser'],['26','Honda','CBR600RR','','sportbike'],['27','Honda','CBR250RR','','sportbike']
 ].map(([id,make,model,gen,body])=>({id,make,model,gen,body,kind:body==='sportbike'||body==='cruiser'?'bike':'car'}));
 const CAT=Object.fromEntries(CATALOG.map(c=>[c.id,c]));
+/* catalog entries grouped by make: makes A to Z, catalog order inside each */
+const byMake=L=>[...new Set(L.map(c=>c.make))].sort((a,b)=>a.localeCompare(b)).map(m=>[m,L.filter(c=>c.make===m)]);
 const BODIES={sedan:'Sedan / coupe',sports:'Sports car',hatch:'Hatchback',suv:'SUV / MPV',sportbike:'Sport bike',cruiser:'Cruiser'};
-const OWN_ART=['01','02','03','04','11','22'],APPROVED_ART=['01','11','22'];
+const OWN_ART=['01','02','03','04','11','22'],APPROVED_ART=['01','02','03','04','11','22'];
 const PAINTS=[['White','#f2f2ef'],['Silver','#b9c0c6'],['Grey','#6b7178'],['Black','#101014'],['Red','#c8102e'],['Orange','#e8641b'],['Yellow','#f0c419'],['Green','#1f7a4a'],['Blue','#2f6fb0'],['Purple','#5b3a8c']];
 const RIMS=[['White','#f2f2ef'],['Silver','#c3cad0'],['Gunmetal','#565c66'],['Black','#101014'],['Gold','#c79a3b'],['Bronze','#8a5a34'],['Red','#c8102e'],['Blue','#2f6fb0']];
 const STATUS={active:'Active',temp:'Temporarily stored',long:'Long-term stored',repair:'Under repair',unroad:'Not roadworthy'};
@@ -97,4 +99,4 @@ function checkBackup(b){
 /* 8 paint shades from one colour (same maths as art/render.py) */
 function paintRamp(hex){const c=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)),lum=(c[0]*.3+c[1]*.59+c[2]*.11)/255,dk=[14,12,30],hi=[255,250,240],o=[];
   for(let i=0;i<8;i++){const k=i-4.6;o.push(c.map((x,j)=>{let r;if(k<0){const f=-k/4.6*(lum<.75?.8:.56);r=x*(1-f)+dk[j]*f*(lum>.12?1:.5)}else r=x+Math.max(0,hi[j]-x)*(k/2.4)*(lum>.12?.26:.30); if(lum<=.12)r+=[20,21,28][j]*i/7;return Math.max(0,Math.min(255,r))|0}))}return o}
-if(typeof module!=='undefined')module.exports={CATALOG,serviceItems,cleanItems,checkOdo,idle,services,mileage,lastDrive,storageCheck,matches,checkBackup,addDays,daysBetween,validDate,paintRamp,toKm,fromKm,sniff,today,APP};
+if(typeof module!=='undefined')module.exports={CATALOG,byMake,serviceItems,cleanItems,checkOdo,idle,services,mileage,lastDrive,storageCheck,matches,checkBackup,addDays,daysBetween,validDate,paintRamp,toKm,fromKm,sniff,today,APP};

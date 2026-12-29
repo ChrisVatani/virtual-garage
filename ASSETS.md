@@ -8,7 +8,7 @@ Build: `python3 build.py` (writes `virtual-garage.html` and `docs/`). Tests: `no
 |---|---|---|
 | 01 BMW M3 E30, both views | Generated on Higgsfield from an original geometry guide (`art/models.py`) and the owner's reference image, then reduced to the pixel grid, shared palette and paint layer by `art/import_draft.py` | Approved by the owner, 28 Dec 2026 |
 | 11 Porsche 911 GT3 RS, 22 Ducati Panigale V4 R | Generated on Higgsfield from original guides (`art/models.py`), then `art/import_draft.py`. The Panigale garage view keeps its front wheel from the guide | Approved by the owner, 28 Dec 2026 |
-| 02 M3 E36, 03 M3 E46, 04 M3 E92 | Generated on Higgsfield from original guides (`m3coupe` in `art/models.py`, nominal length, height, width and wheelbase), then `art/import_draft.py`. No reference photos were used | Finished 29 Dec 2026, awaiting owner approval, shown as "Draft art" |
+| 02 M3 E36, 03 M3 E46, 04 M3 E92 | Generated on Higgsfield from original guides (`m3coupe` in `art/models.py`, nominal length, height, width and wheelbase), then `art/import_draft.py`. No reference photos were used | Approved by the owner, 29 Dec 2026 |
 | Six body-type placeholders, workshop props | Original render, `art/models.py`, `art/props.py` | Placeholder / final props |
 | Barlow, Silkscreen fonts | SIL Open Font License, `assets/fonts` | Final |
 
