@@ -1,6 +1,6 @@
 """Rim layer: gray shades (index*36) of the rim metal only, drawn over the base when an owner picks a rim colour.
 Placeholders: re-rendered with the rim metal swapped for a marker material. Approved art: picked by colour inside the measured rim circle.
-usage: rims.py            (needs no generator; never edits base or paint)"""
+usage: rims.py [name ...] (needs no generator; never edits base or paint)"""
 import sys; from multiprocessing import Pool
 from models import *
 import models
@@ -12,8 +12,9 @@ def marked(*a,**k):
     return _wheel(*a,**k)
 PH=dict(sedan='sedan',sports='sports',hatch='hatch',suv='suv',sportbike='plain',cruiser='cruiser')
 def out(rim,k,sh): rim[k,:3]=(sh[k]*36)[:,None]; rim[k,3]=255
+DRAFT={'e36':'02','e46':'03','e92':'04'}; PH.update({k:k for k in DRAFT})
 def placeholder(n):
-    models.wheel=marked; models.plain=lambda:models.sportbike(False); prims,L=getattr(models,PH[n])(); d=f'../assets/placeholders/{n}'
+    models.wheel=marked; models.plain=lambda:models.sportbike(False); prims,L=getattr(models,PH[n])(); d=f'../assets/vehicles/{DRAFT[n]}' if n in DRAFT else f'../assets/placeholders/{n}'
     for v in VIEWS:
         b,_=render(prims,L,v); base=np.array(Image.open(f'{d}/{v}_base.png')); rim=np.zeros_like(b); sh=np.zeros(b.shape[:2],int); k=sh>0
         for q in range(5): m=(b[...,:3].astype(int)==YEL[q]).all(2)&(b[...,3]>0); sh[m]=SH[q]; k|=m
@@ -39,9 +40,12 @@ def approved(vid):
         Image.fromarray(rim).save(f'{d}/{view}_rim.png',optimize=True); n.append(int(k.sum()))
     return vid,n
 if __name__=='__main__':
+    if len(sys.argv)>1:
+        with Pool(4) as p: print(p.map(placeholder,sys.argv[1:],1))
+        sys.exit()
     print([approved(v) for v in WH])
     with Pool(4) as p: print(p.map(placeholder,PH,1))
-    ds=[f'../assets/vehicles/{v}' for v in WH]+[f'../assets/placeholders/{v}' for v in PH]; S=Image.new('RGBA',(1920,9*200),'#b9cad3')
+    ds=[f'../assets/vehicles/{v}' for v in WH]+[f'../assets/placeholders/{v}' for v in PH if v not in DRAFT]; S=Image.new('RGBA',(1920,9*200),'#b9cad3')
     for i,d in enumerate(ds):
         for j,c in enumerate((None,'#d11f2e','#101014')):
             for v,x0,box in(('side',0,(0,60,320,160)),('iso',440,(30,30,130,130))):
@@ -49,4 +53,4 @@ if __name__=='__main__':
                 if c: m=l['rim'][...,3]>0; im[m,:3]=ramp(c)[l['rim'][m,0]//36]
                 f=Image.fromarray(im).crop(box); f=f.resize((f.width*(1 if v=='side' else 2),f.height*(1 if v=='side' else 2)),0); f=f if v=='iso' else f.resize((440,138),0) if 0 else f
                 S.alpha_composite(f,(j*640+x0,i*200))
-    S.save(sys.argv[1] if len(sys.argv)>1 else '/tmp/rims.png')
+    S.save('/tmp/rims.png')
