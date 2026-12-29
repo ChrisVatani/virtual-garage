@@ -7,3 +7,5 @@ A pixel-art garage for tracking drives, mileage, service, repairs and modificati
 - `docs/` is the web version (GitHub Pages). `virtual-garage.html` is the same app as one offline file.
 
 Build and asset notes: [ASSETS.md](ASSETS.md). Vehicle names and badges belong to their owners; this is an unofficial personal project.
+
+Published vehicle figures are in `src/specs.js`, each with its source links. They were read from web search results on 29 December 2026, not from the pages themselves, so check them against your registration book. Missing figures are left blank, never estimated. The app itself looks nothing up.
