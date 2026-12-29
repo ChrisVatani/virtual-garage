@@ -53,10 +53,11 @@ for k,v in P.items(): RAMP[M[k]]=[[int(c[i:i+2],16) for i in(1,3,5)] for c in v]
 def const(n): return lambda p,n_,px: np.full(p[0].shape,M[n])
 # ---------- renderer
 VIEWS=dict(iso=(192,144,.04,(-.6124,.6124,.5),(.7071,.7071,0),(.35355,-.35355,.86603)),
+           rear=(192,144,.04,(.6124,.6124,.5),(.7071,-.7071,0),(-.35355,-.35355,.86603)),
            side=(320,160,.016,(0,1,0),(1,0,0),(0,0,1)))
 def render(prims,L,view,ss=4,size=None,oy=None):
     W,H,s,c,r,u=VIEWS[view]; W,H=size or (W,H); c,r,u=map(np.array,(c,r,u))
-    ctr=np.array([L/2,0,0.]); oy=oy or (H*.655 if view=='iso' else H-10)
+    ctr=np.array([L/2,0,0.]); oy=oy or (H*.655 if view!='side' else H-10)
     jj,ii=np.meshgrid(np.arange(W*ss),np.arange(H*ss)); X=((jj+.5)/ss-W/2)*s; Y=(oy-(ii+.5)/ss)*s
     X=X.ravel();Y=Y.ravel(); o=(ctr+c*6)[:,None]+r[:,None]*X+u[:,None]*Y
     def D(p):
@@ -88,8 +89,8 @@ def render(prims,L,view,ss=4,size=None,oy=None):
     sel=Ma==m[...,None]; v=(V*sel).sum(2)/np.maximum(sel.sum(2),1); z=np.where(Ma>=0,T,0).sum(2)/np.maximum((Ma>=0).sum(2),1); z[~a]=99
     # selective outline: silhouette and depth steps go darker
     zp=np.pad(z,1,constant_values=99); edge=np.zeros_like(a)
-    for dy,dx in((0,1),(0,-1),(1,0),(-1,0)): edge|=(zp[1+dy:H+1+dy,1+dx:W+1+dx]-z)>(.22 if view=='iso' else .16)
-    v=np.where(edge&a,v-(.20 if view=='iso' else .16),v)
+    for dy,dx in((0,1),(0,-1),(1,0),(-1,0)): edge|=(zp[1+dy:H+1+dy,1+dx:W+1+dx]-z)>(.22 if view!='side' else .16)
+    v=np.where(edge&a,v-(.20 if view!='side' else .16),v)
     base=np.zeros((H,W,4),np.uint8); paint=base.copy()
     q=np.clip((v*5.2).astype(int),0,4); b=a&(m>0); base[b,:3]=RAMP[m[b],q[b]]; base[b,3]=255
     g=np.clip((v*8.4).astype(int),0,7); pm=a&(m==0); paint[pm,:3]=(g[pm]*36)[:,None]; paint[pm,3]=255

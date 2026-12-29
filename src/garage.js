@@ -3,7 +3,7 @@ const IMG={},SPR={},PROP_OY={cabinet:48,bench:70,peg:76,shelf:60,drums:28,poster
 const mkc=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 async function loadArt(){await Promise.all(Object.entries(ASSETS).map(([k,s])=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>{IMG[k]=i;ok()};i.onerror=()=>no(Error('art '+k));i.src=s})))}
 function sprite(art,view,hex,rim){ const k=art+view+hex+(rim||''); if(SPR[k])return SPR[k];
-  if(view==='isoF'){const o=sprite(art,'iso',hex,rim),c=mkc(o.width,o.height),x=c.getContext('2d',{willReadFrequently:true});x.setTransform(-1,0,0,1,c.width,0);x.drawImage(o,0,0);x.setTransform(1,0,0,1,0,0);c.al=new Uint8Array(o.al.length);for(let y=0;y<c.height;y++)for(let q=0;q<c.width;q++)c.al[y*c.width+q]=o.al[y*c.width+c.width-1-q];c.box=[c.width-o.box[0]-o.box[2],...o.box.slice(1)];return SPR[k]=c}
+  if(view==='isoF'||view==='rearF'){const o=sprite(art,view.slice(0,-1),hex,rim),c=mkc(o.width,o.height),x=c.getContext('2d',{willReadFrequently:true});x.setTransform(-1,0,0,1,c.width,0);x.drawImage(o,0,0);x.setTransform(1,0,0,1,0,0);c.al=new Uint8Array(o.al.length);for(let y=0;y<c.height;y++)for(let q=0;q<c.width;q++)c.al[y*c.width+q]=o.al[y*c.width+c.width-1-q];c.box=[c.width-o.box[0]-o.box[2],...o.box.slice(1)];return SPR[k]=c}
   const b=IMG[`${art}/${view}_base`],p=IMG[`${art}/${view}_paint`],c=mkc(b.width,b.height),x=c.getContext('2d',{willReadFrequently:true});
   x.drawImage(p,0,0); const d=x.getImageData(0,0,c.width,c.height),a=d.data,r=paintRamp(hex);
   for(let i=0;i<a.length;i+=4) if(a[i+3]){const s=r[Math.round(a[i]/36)];a[i]=s[0];a[i+1]=s[1];a[i+2]=s[2]}
@@ -24,10 +24,11 @@ const G={cam:{x:0,y:0,z:2},anim:null,rows:1,door:0,doorT:0,hover:null,drag:null,
 function plan(need,bike,style){
   const w=bike?1.9:3,dp=bike?3.4:5.4,B=[],back=n=>{for(let i=B.filter(b=>b.wall==='b').length;i<n;i++)B.push({u:U0+dp/2,v:V0+i*w+w/2,dir:'u',wall:'b'})};
   if(style==='rows'){const n=need<=5?1:need<=10?2:need<=20?4:need<=40?8:Math.ceil(need/10)*2;for(let i=0;i<n*COLS;i++)B.push({u:U0+Math.floor(i/COLS)*5.4+2.7,v:V0+(i%COLS)*3+1.5,dir:'u'});return{B,w:3,dp:5.4,U:U0+n*5.4+1,V:V0+COLS*3+.8,door:1.9,n:B.length}}
-  back(5); if(need<=5)return{B,w,dp,U:U0+dp+1,V:V0+5*w+.8,door:1.9,n:5};
+  back(5); if(need<=5){B[1].in=B[4].in=true;return{B,w,dp,U:U0+dp+1,V:V0+5*w+.8,door:1.9,n:5}}
   const door=U0+dp+.5,l0=door+3.6; let ln=0,k=0; const left=n=>{while(ln<n)B.push({u:l0+ln++*w+w/2,v:1.5+dp/2,dir:'v',wall:'l'})};
   left(3); for(let b=6;b<9&&B.length<need;b++){back(b);left(b-2)}
   const cols=B.filter(b=>b.wall==='b').length; while(B.length<need){if(k)left(ln+3);const u=l0+1.5+k++*(dp+(bike?3:5));for(let i=0;i<4;i++)B.push({u:u+dp/2,v:1.5+dp+(bike?2.6:4.2)+i*w+w/2,dir:'u'})}
+  B.forEach((b,i)=>b.in=i%3===1); // every third one parks nose in, so a full room does not look like a showroom
   return{B,w,dp,U:Math.max(...B.map(b=>b.u+(b.dir==='u'?dp:w)/2))+1,V:Math.max(V0+cols*w,...B.map(b=>b.v+(b.dir==='u'?w:dp)/2))+.8,door,n:B.length} }
 const slotUV=s=>G.plan.B[s]||G.plan.B[0];
 function dims(){const{U,V}=G.plan;return{U,V,W:Math.ceil((U+V)*A7/K)+24,H:Math.ceil((U+V)*A3/K+WH*A8/K)+30,ox:Math.ceil(U*A7/K)+12,oy:Math.ceil(WH*A8/K)+12}}
@@ -78,8 +79,10 @@ function shadow(body,dir){ if(SHD[body+dir])return SHD[body+dir]; const bk=isBik
   for(let y=0;y<112;y++)for(let q=0;q<192;q++){const X=(q-96)*K/A7,s=(y-56)*K/A3,u=(s-X)/2-du,v=(s+X)/2-dv;if((Math.abs(u)/L)**5+(Math.abs(v)/W)**5<1)x.fillRect(q,y,1,1)} return SHD[body+dir]=c }
 function bayFill(x,d,s,col){const{u,v,dir}=slotUV(s),{w,dp}=G.plan,A=[-dp/2+.3,dp/2-.5],C=[-w/2+.08,w/2-.08],[a,c]=dir==='u'?[A,C]:[C,A];x.fillStyle=col;const p=[[u+a[0],v+c[0]],[u+a[0],v+c[1]],[u+a[1],v+c[1]],[u+a[1],v+c[0]]].map(q=>proj(d,...q)),y0=Math.ceil(p[0][1]),y1=Math.floor(p[2][1]);
   for(let y=y0;y<=y1;y++){let a=1e9,b=-1e9;for(let i=0;i<4;i++){const[m,n]=[p[i],p[(i+1)%4]];if((m[1]<=y)!==(n[1]<=y)){const t=m[0]+(y-m[1])/(n[1]-m[1])*(n[0]-m[0]);a=Math.min(a,t);b=Math.max(b,t)}}if(b>a)x.fillRect(Math.round(a),y,Math.round(b)-Math.round(a),1)}}
-function parked(room=curRoom()){return activeVehicles().filter(v=>roomOf(v.id)===room).map(v=>({v,slot:S.parking.get(v.id)?.slot??0})).sort((a,b)=>a.slot-b.slot)}
-const spriteOf=(p,slot=p.slot)=>sprite(artOf(p.v),slotUV(slot).dir==='v'?'isoF':'iso',p.v.color,p.v.rim);
+function parked(room=curRoom()){return activeVehicles().filter(v=>roomOf(v.id)===room).map(v=>({v,slot:S.parking.get(v.id)?.slot??0,turn:S.parking.get(v.id)?.turn})).sort((a,b)=>a.slot-b.slot)}
+/* Which way it faces: the owner's choice ('in' or 'out'), else the bay's own habit. Rear art faces away from the left wall; its mirror faces away from the back wall. */
+const noseIn=(p,slot=p.slot)=>p.turn?p.turn==='in':!!slotUV(slot).in;
+const spriteOf=(p,slot=p.slot)=>{const v=slotUV(slot).dir==='v';return sprite(artOf(p.v),noseIn(p,slot)?v?'rear':'rearF':v?'isoF':'iso',p.v.color,p.v.rim)};
 const depth=p=>{const b=slotUV(p.slot);return b.u+b.v};
 function drawWorld(){ const d=G.d,x=G.world.getContext('2d'); x.clearRect(0,0,d.W,d.H); x.drawImage(G.st,0,0); const list=parked().sort((a,b)=>depth(a)-depth(b)),occ=new Set(list.map(p=>p.slot));
   if(G.drag&&G.drag.slot!=null) bayFill(x,d,G.drag.slot,'rgba(236,210,63,.45)'); else { if(G.hover?.bay!=null&&!occ.has(G.hover.bay)) bayFill(x,d,G.hover.bay,'rgba(255,255,255,.14)'); const s=list.find(p=>p.v.id===ui.sel); if(s) bayFill(x,d,s.slot,'rgba(236,210,63,.38)'); else if(G.hover?.id){const h=list.find(p=>p.v.id===G.hover.id);h&&bayFill(x,d,h.slot,'rgba(255,255,255,.16)')} }

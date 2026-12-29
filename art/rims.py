@@ -27,7 +27,7 @@ WH={'01':(4.35,[(.79,.304,.83),(3.355,.304,.84)],.80),'02':(4.433,[(.745,.312,.8
 def approved(vid):
     L,ws,rr=WH[vid]; d=f'../assets/vehicles/{vid}'; n=[]
     for view in VIEWS:
-        W,H,sc,_,r_,u_=VIEWS[view]; oy=H*.655 if view=='iso' else H-10; b=np.array(Image.open(f'{d}/{view}_base.png')); c=b[...,:3].astype(int)
+        W,H,sc,_,r_,u_=VIEWS[view]; oy=H*.655 if view!='side' else H-10; b=np.array(Image.open(f'{d}/{view}_base.png')); c=b[...,:3].astype(int)
         R,G,B=c[...,0],c[...,1],c[...,2]; lum=c@np.array([.3,.59,.11]); jj,ii=np.meshgrid(np.arange(W)+.5,np.arange(H)+.5); k=np.zeros((H,W),bool)
         for cx,r,yo in ws:
             X=(jj-W/2)*sc-yo*r_[1]; Y=(oy-ii)*sc-yo*u_[1]; xx=X/r_[0]; zz=(Y-xx*u_[0])/u_[2]; px,pz=xx+L/2-cx,zz-r; q=(np.hypot(px,pz)<r*rr)&(b[...,3]>0)
