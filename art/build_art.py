@@ -2,7 +2,7 @@ import sys,time
 from multiprocessing import Pool
 from models import *
 import models
-J={'guides/01':'e30','guides/02':'e36','guides/03':'e46','guides/04':'e92','guides/11':'gt3rs','guides/22':'sportbike',
+J={'guides/01':'e30','guides/02':'e36','guides/03':'e46','guides/04':'e92','guides/05':'f80','guides/06':'g80','guides/07':'g82','guides/08':'f82','guides/09':'gt3','guides/10':'turbos','guides/11':'gt3rs','guides/22':'sportbike',
  '../assets/placeholders/sedan':'sedan','../assets/placeholders/sports':'sports','../assets/placeholders/hatch':'hatch','../assets/placeholders/suv':'suv','../assets/placeholders/sportbike':'plain','../assets/placeholders/cruiser':'cruiser'}
 models.plain=lambda:models.sportbike(False)
 DRAFT={}   # name -> vehicle id: guide renders shown in the app as draft art until a finished version exists
