@@ -9,7 +9,7 @@ const CAT=Object.fromEntries(CATALOG.map(c=>[c.id,c]));
 /* catalog entries grouped by make: makes A to Z, catalog order inside each */
 const byMake=L=>[...new Set(L.map(c=>c.make))].sort((a,b)=>a.localeCompare(b)).map(m=>[m,L.filter(c=>c.make===m)]);
 const BODIES={sedan:'Sedan / coupe',sports:'Sports car',hatch:'Hatchback',suv:'SUV / MPV',sportbike:'Sport bike',cruiser:'Cruiser'};
-const OWN_ART=['01','02','03','04','05','06','07','08','09','10','11','22'],APPROVED_ART=['01','02','03','04','11','22'];
+const OWN_ART=['01','02','03','04','05','06','07','08','09','10','11','12','13','14','15','16','17','18','19','20','21','22','23','24','25','26','27'],APPROVED_ART=['01','02','03','04','05','06','07','08','09','10','11','22'];
 const PAINTS=[['White','#f2f2ef'],['Silver','#b9c0c6'],['Grey','#6b7178'],['Black','#101014'],['Red','#c8102e'],['Orange','#e8641b'],['Yellow','#f0c419'],['Green','#1f7a4a'],['Blue','#2f6fb0'],['Purple','#5b3a8c']];
 const RIMS=[['White','#f2f2ef'],['Silver','#c3cad0'],['Gunmetal','#565c66'],['Black','#101014'],['Gold','#c79a3b'],['Bronze','#8a5a34'],['Red','#c8102e'],['Blue','#2f6fb0']];
 const STATUS={active:'Active',temp:'Temporarily stored',long:'Long-term stored',repair:'Under repair',unroad:'Not roadworthy'};

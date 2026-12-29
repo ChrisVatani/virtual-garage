@@ -2,7 +2,7 @@ import sys,time
 from multiprocessing import Pool
 from models import *
 import models
-J={'guides/01':'e30','guides/02':'e36','guides/03':'e46','guides/04':'e92','guides/05':'f80','guides/06':'g80','guides/07':'g82','guides/08':'f82','guides/09':'gt3','guides/10':'turbos','guides/11':'gt3rs','guides/22':'sportbike',
+J={'guides/01':'e30','guides/02':'e36','guides/03':'e46','guides/04':'e92','guides/05':'f80','guides/06':'g80','guides/07':'g82','guides/08':'f82','guides/09':'gt3','guides/10':'turbos','guides/11':'gt3rs','guides/12':'civic','guides/13':'g63','guides/14':'model3','guides/15':'gryaris','guides/16':'supra','guides/17':'fortuner','guides/18':'alphard','guides/19':'f812','guides/20':'gtr','guides/21':'cbr1000','guides/22':'sportbike','guides/23':'v4sp','guides/24':'lowrider','guides/25':'roadglide','guides/26':'cbr600','guides/27':'cbr250',
  '../assets/placeholders/sedan':'sedan','../assets/placeholders/sports':'sports','../assets/placeholders/hatch':'hatch','../assets/placeholders/suv':'suv','../assets/placeholders/sportbike':'plain','../assets/placeholders/cruiser':'cruiser'}
 models.plain=lambda:models.sportbike(False)
 DRAFT={}   # name -> vehicle id: guide renders shown in the app as draft art until a finished version exists
@@ -28,5 +28,5 @@ def sheet(out='/tmp/sheet.png',cols=('#c8102e',),k=3,keys=None):
 if __name__=='__main__':
     keys=sys.argv[1:]; t=time.time()
     with Pool(4) as p: print(p.map(go,[(d,f) for d,f in J.items() if not keys or f in keys],1),round(time.time()-t))
-    sheet(keys=keys)
+    sheet(os.environ.get('SHEET','/tmp/sheet.png'),keys=keys)
     if not keys: sheet('/tmp/cols.png',('#f2f2ef','#101014','#c8102e','#2f6fb0'),2,['e30','gt3rs','sportbike'])
