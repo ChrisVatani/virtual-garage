@@ -3,6 +3,7 @@ const IMG={},SPR={},PROP_OY={cabinet:48,bench:70,peg:76,shelf:60,drums:28,poster
 const mkc=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 async function loadArt(){await Promise.all(Object.entries(ASSETS).map(([k,s])=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>{IMG[k]=i;ok()};i.onerror=()=>no(Error('art '+k));i.src=s})))}
 function sprite(art,view,hex,rim){ const k=art+view+hex+(rim||''); if(SPR[k])return SPR[k];
+  if(view==='isoF'){const o=sprite(art,'iso',hex,rim),c=mkc(o.width,o.height),x=c.getContext('2d',{willReadFrequently:true});x.setTransform(-1,0,0,1,c.width,0);x.drawImage(o,0,0);x.setTransform(1,0,0,1,0,0);c.al=new Uint8Array(o.al.length);for(let y=0;y<c.height;y++)for(let q=0;q<c.width;q++)c.al[y*c.width+q]=o.al[y*c.width+c.width-1-q];c.box=[c.width-o.box[0]-o.box[2],...o.box.slice(1)];return SPR[k]=c}
   const b=IMG[`${art}/${view}_base`],p=IMG[`${art}/${view}_paint`],c=mkc(b.width,b.height),x=c.getContext('2d',{willReadFrequently:true});
   x.drawImage(p,0,0); const d=x.getImageData(0,0,c.width,c.height),a=d.data,r=paintRamp(hex);
   for(let i=0;i<a.length;i+=4) if(a[i+3]){const s=r[Math.round(a[i]/36)];a[i]=s[0];a[i+1]=s[1];a[i+2]=s[2]}
@@ -15,27 +16,38 @@ function sprite(art,view,hex,rim){ const k=art+view+hex+(rim||''); if(SPR[k])ret
 function paintSprites(root){ for(const el of root.querySelectorAll('canvas.spr')){ const{art,color,rim,view,w,h,s}=el.dataset,im=sprite(art,view||'iso',color,rim),[x,y,bw,bh]=im.box,W=+w,H=+h,k=+s||1;
   el.width=W;el.height=H;el.style.width=W*k+'px';el.style.height=H*k+'px';el.getContext('2d').drawImage(im,x,y,bw,bh,Math.round((W-bw)/2),view==='side'?H-bh-2:Math.round((H-bh)/2),bw,bh)}}
 /* ---------- isometric workshop ---------- u: from back wall to the front, v: along the back wall, z: up (metres) */
-const K=.04,A7=.70711,A3=.35355,A8=.86603,WH=3.2,COLS=5,BW=3,RD=5.4,U0=1.5,V0=1;
+const K=.04,A7=.70711,A3=.35355,A8=.86603,WH=3.2,COLS=5,U0=1.5,V0=1;
 const DG=['111101101101111','010110010010111','111001111100111','111001111001111','101101111001001','111100111001111','111100111101111','111001001001001','111101111101111','111101111001111'];
 const G={cam:{x:0,y:0,z:2},anim:null,rows:1,door:0,doorT:0,hover:null,drag:null,arrive:null,view:null,dirty:true};
-const slotUV=s=>({u:U0+Math.floor(s/COLS)*RD+RD/2,v:V0+(s%COLS)*BW+BW/2});
-function dims(){const U=U0+G.rows*RD+1,V=V0+COLS*BW+.8;return{U,V,W:Math.ceil((U+V)*A7/K)+24,H:Math.ceil((U+V)*A3/K+WH*A8/K)+30,ox:Math.ceil(U*A7/K)+12,oy:Math.ceil(WH*A8/K)+12}}
+/* Where the bays are. 'walls': noses out along the back wall and the left wall, a driving lane between, islands of four once both walls are full.
+   Bays are only ever added at the end of the list, so a parked vehicle keeps its place when the room grows. 'rows': the tight block of rows. */
+function plan(need,bike,style){
+  const w=bike?1.9:3,dp=bike?3.4:5.4,B=[],back=n=>{for(let i=B.filter(b=>b.wall==='b').length;i<n;i++)B.push({u:U0+dp/2,v:V0+i*w+w/2,dir:'u',wall:'b'})};
+  if(style==='rows'){const n=need<=5?1:need<=10?2:need<=20?4:need<=40?8:Math.ceil(need/10)*2;for(let i=0;i<n*COLS;i++)B.push({u:U0+Math.floor(i/COLS)*5.4+2.7,v:V0+(i%COLS)*3+1.5,dir:'u'});return{B,w:3,dp:5.4,U:U0+n*5.4+1,V:V0+COLS*3+.8,door:1.9,n:B.length}}
+  back(5); if(need<=5)return{B,w,dp,U:U0+dp+1,V:V0+5*w+.8,door:1.9,n:5};
+  const door=U0+dp+.5,l0=door+3.6; let ln=0,k=0; const left=n=>{while(ln<n)B.push({u:l0+ln++*w+w/2,v:1.5+dp/2,dir:'v',wall:'l'})};
+  left(3); for(let b=6;b<9&&B.length<need;b++){back(b);left(b-2)}
+  const cols=B.filter(b=>b.wall==='b').length; while(B.length<need){if(k)left(ln+3);const u=l0+1.5+k++*(dp+(bike?3:5));for(let i=0;i<4;i++)B.push({u:u+dp/2,v:1.5+dp+(bike?2.6:4.2)+i*w+w/2,dir:'u'})}
+  return{B,w,dp,U:Math.max(...B.map(b=>b.u+(b.dir==='u'?dp:w)/2))+1,V:Math.max(V0+cols*w,...B.map(b=>b.v+(b.dir==='u'?w:dp)/2))+.8,door,n:B.length} }
+const slotUV=s=>G.plan.B[s]||G.plan.B[0];
+function dims(){const{U,V}=G.plan;return{U,V,W:Math.ceil((U+V)*A7/K)+24,H:Math.ceil((U+V)*A3/K+WH*A8/K)+30,ox:Math.ceil(U*A7/K)+12,oy:Math.ceil(WH*A8/K)+12}}
 const proj=(d,u,v,z=0)=>[d.ox+A7*(v-u)/K,d.oy+(A3*(u+v)-A8*z)/K];
 const hash=(a,b)=>{let h=(a*374761393+b*668265263)|0;h=(h^(h>>>13))*1274126177|0;return((h^(h>>>16))>>>0)/4294967296};
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const PAL=Object.fromEntries(Object.entries({w1:'#b9cad3',w1d:'#94a8b4',w1l:'#dbe7eb',w2:'#96a9b6',w2d:'#74889a',w2l:'#b7c8d1',b1:'#4a70cc',b1d:'#3450a4',b2:'#34509c',b2d:'#283c7c',cap:'#d5e1e6',capd:'#a9bac5',out:'#3a2b3d',out2:'#2c2030',f:'#66586f',f2:'#6b5d74',fs:'#82748a',fd:'#4c4055',y:'#ecd23f',yd:'#b89f33',lamp:'#fff6d8',dr:'#a8b7c1',drd:'#7d8e9b',sky:'#a9d3ea',sky2:'#cfe8f3',nsky:'#1b2147',star:'#cfd8ff',gr:'#7d8a63'}).map(([k,v])=>[k,rgb(v)]));
 function buildStatic(){
-  const d=dims(),c=mkc(d.W,d.H),x=c.getContext('2d'),im=x.createImageData(d.W,d.H),o=im.data,dark=isDark(),{U,V}=d,S=BW*COLS,T=.24;
+  const d=dims(),c=mkc(d.W,d.H),x=c.getContext('2d'),im=x.createImageData(d.W,d.H),o=im.data,dark=isDark(),{U,V}=d,{B,w:BW,dp:RD,door:du}=G.plan,T=.24,near=new Map;
+  B.forEach((b,i)=>{const p=(b.dir==='u'?RD:BW)/2+.06,q=(b.dir==='u'?BW:RD)/2+.06;for(let y=Math.floor(b.u-p);y<=b.u+p;y++)for(let z=Math.floor(b.v-q);z<=b.v+q;z++){const k=y*999+z;near.has(k)?near.get(k).push(i):near.set(k,[i])}});
   const wall=(a,z,left)=>{ const N=left?['w2','w2d','w2l','b2','b2d']:['w1','w1d','w1l','b1','b1d'];
     if(z>WH-.12) return N[2]; if(z>WH-.34) return ((a%.45)<.12&&z>WH-.26&&z<WH-.18)?'out':N[2]; if(z>WH-.40) return N[1];
-    if(left&&G.rows){ const q=a-1.9; if(q>-.12&&q<3.42&&z<2.72){ if(q<0||q>3.3||z>2.6) return 'yd'; const op=2.6*G.door; if(z<op){ if(z<.35+.25*Math.sin(q*3))return dark?'b2d':'gr'; return dark?(hash(q*60|0,z*60|0)>.985?'star':'nsky'):(z>1.5?'sky':'sky2') } return ((z-op)%.32)<.05?'drd':((z-op)%.32)>.27?'cap':'dr' } }
-    if(!left&&z>2.62&&z<2.74&&(a%BW)>1.0&&(a%BW)<2.8&&a<V-.3) return 'lamp';
+    if(left){ const q=a-du; if(q>-.12&&q<3.42&&z<2.72){ if(q<0||q>3.3||z>2.6) return 'yd'; const op=2.6*G.door; if(z<op){ if(z<.35+.25*Math.sin(q*3))return dark?'b2d':'gr'; return dark?(hash(q*60|0,z*60|0)>.985?'star':'nsky'):(z>1.5?'sky':'sky2') } return ((z-op)%.32)<.05?'drd':((z-op)%.32)>.27?'cap':'dr' } }
+    if(!left&&z>2.62&&z<2.74&&(a%3)>1.0&&(a%3)<2.8&&a<V-.3) return 'lamp';
     const m=a%1.2; if(z<.9){ if(z>.84)return N[2]; return m<.05?N[4]:((m>.10&&m<.17&&(z%.3)<.05)?N[1]:N[3]) }
     if(m<.05) return N[1]; if(m<.10) return N[2]; if(((m>.18&&m<.23)||(m>1.10&&m<1.16))&&(z%.32)<.05) return left?'w2l':'w1l'; if(z<1.0) return N[1]; return N[0] };
-  const floor=(u,v)=>{ const r=Math.floor((u-U0)/RD),w=u-U0-r*RD,b=v-V0,cI=Math.floor(b/BW),l=((b%BW)+BW)%BW,iu=Math.floor(u/K),iv=Math.floor(v/K);
-    if(r>=0&&r<G.rows&&b>-.06&&b<S+.06){ const near=Math.min(l,BW-l);
-      if(near<.055&&w>.25&&w<4.9) return (w%.62)<.44?'y':'f'; if(w>.19&&w<.27) return (l%.62)<.44?'y':'f';
-      const n=r*COLS+cI+1,t=String(n),gx=(l-.35)/.085,gy=(w-4.42)/.085; if(gx>=0&&gy>=0&&gy<5&&gx<t.length*4){const k=Math.floor(gx/4),q=Math.floor(gx%4); if(q<3&&DG[+t[k]][Math.floor(gy)*3+q]==='1') return 'fs'} }
+  const floor=(u,v)=>{ const iu=Math.floor(u/K),iv=Math.floor(v/K);
+    for(const i of near.get(Math.floor(u)*999+Math.floor(v))||[]){ const b=B[i],a=b.dir==='u',w=(a?u-b.u:v-b.v)+RD/2,l=(a?v-b.v:b.u-u)+BW/2; if(w<0||w>RD||l<-.055||l>BW+.055)continue; const nr=Math.min(Math.abs(l),Math.abs(BW-l));
+      if(nr<.055&&w>.25&&w<RD-.5) return (w%.62)<.44?'y':'f'; if(w>.19&&w<.27) return (((l%.62)+.62)%.62)<.44?'y':'f';
+      const t=String(i+1),gx=(l-.35)/.085,gy=(w-RD+.98)/.085; if(gx>=0&&gy>=0&&gy<5&&gx<t.length*4){const k=Math.floor(gx/4),q=Math.floor(gx%4); if(q<3&&DG[+t[k]][Math.floor(gy)*3+q]==='1') return 'fs'} }
     if(u>U-.62&&u<U-.38&&v>.4&&v<V-.4) return ((u+v)%.7)<.35?'y':'fd';
     if(u<.12||v<.12) return 'fd'; const h=hash(iu>>1,iv>>1); return h>.993?'fs':h<.006?'fd':((Math.floor(u/2.7)+Math.floor(v/3))%2?'f':'f2') };
   for(let py=0;py<d.H;py++)for(let px=0;px<d.W;px++){ const X=(px+.5-d.ox)*K/A7,Y=(py+.5-d.oy)*K; let k=null,z,a;
@@ -48,46 +60,50 @@ function buildStatic(){
     if(!k){ const v=X+U; if(v>=0&&v<=V){z=(A3*(U+v)-Y)/A8;if(z<0&&z>-.35)k=z>-.05?'fs':'out'} const u=V-X; if(!k&&u>=0&&u<=U){z=(A3*(V+u)-Y)/A8;if(z<0&&z>-.35)k=z>-.05?'fs':'out2'} }
     if(k){const q=(py*d.W+px)*4,p=PAL[k];o[q]=p[0];o[q+1]=p[1];o[q+2]=p[2];o[q+3]=255} }
   x.putImageData(im,0,0);
-  const P=[['shelf',.42,2.0],['cabinet',.45,3.7],['peg',.02,6.3],['bench',.5,6.3],['poster',.02,8.7],['drums',.55,9.0],['cabinet',.45,10.8],['poster',.02,12.2],['tires',.75,12.4],['shelf',.42,14.6],['compressor',1.2,.45],['wheels',6.7,.12]];
-  for(let r=1;r<G.rows;r++){const b=U0+r*RD; P.push(['wheels',b+1.5,.12],['tires',b+3.6,.45],['drums',b+4.7,.5])}
+  const rows=S.set.layout==='rows',big=!rows&&B.length>5; let P=[['shelf',.42,2.0],['cabinet',.45,3.7],['peg',.02,6.3],['bench',.5,6.3],['poster',.02,8.7],['drums',.55,9.0],['cabinet',.45,10.8],['poster',.02,12.2],['tires',.75,12.4],['shelf',.42,14.6],['poster',.02,17],['cabinet',.45,18.3],['shelf',.42,20.4],['drums',.55,22],['tires',.75,23.6],['compressor',1.2,.45]];
+  if(rows)for(let b=U0,r=0;r<B.length/5;r++,b+=5.4)P.push(['wheels',r?b+1.5:6.7,.12],...(r?[['tires',b+3.6,.45],['drums',b+4.7,.5]]:[]));
+  else if(!big)BW<3||P.push(['wheels',U-1.2,.12]); else{P.push(['wheels',4,.12]);for(let u=du+5.4,i=0;u<U-1;u+=3,i++)P.push([['wheels','tires','wheels','drums'][i%4],u,i%2?.5:.12])}
+  P=P.filter(([n,u,v])=>v<V-1&&u<U-.7);
   P.push(['jack',U-1.6+.3,V-.55]);
   P.sort((a,b)=>a[1]+a[2]-b[1]-b[2]); for(const[n,u,v]of P){const i=IMG['prop/'+n],[sx,sy]=proj(d,u,v);x.drawImage(i,Math.round(sx-i.width/2),Math.round(sy-PROP_OY[n]))}
   G.st=c; G.d=d;
   // light map for the night theme: three hard steps, multiplied over the finished scene
-  G.lm=null; if(dark){ const l=mkc(d.W,d.H),lx=l.getContext('2d'),li=lx.createImageData(d.W,d.H),q=li.data,st=[[104,98,168],[158,140,176],[226,204,188],[255,244,222]],L=[]; for(let r=0;r<G.rows;r++)for(let c2=0;c2<COLS;c2+=2)L.push([U0+r*RD+2.5,V0+c2*BW+1.5]);
+  G.lm=null; if(dark){ const l=mkc(d.W,d.H),lx=l.getContext('2d'),li=lx.createImageData(d.W,d.H),q=li.data,st=[[104,98,168],[158,140,176],[226,204,188],[255,244,222]],L=[]; B.forEach((b,i)=>{if(!(i%2)||BW<3&&!(i%3))L.push([b.u-.2,b.v])}); if(big)for(let u=du+1.6;u<U-2;u+=7)for(let v=V-4;v>8;v-=7)L.push([u,v]);
     for(let py=0;py<d.H;py++)for(let px=0;px<d.W;px++){ const X=(px-d.ox)*K/A7,Y=(py-d.oy)*K,s=(Y+.45)/A3,u=(s-X)/2,v=(s+X)/2; let g=0; for(const[a,b]of L){const e=Math.hypot(u-a,(v-b)*1.05);g=Math.max(g,e<1.5?3:e<2.35?2:e<3.3?1:0)}
-      if(X>=0){const z=(A3*X-Y)/A8,m=X%BW; if(z>2.55&&z<2.8&&m>1&&m<2.8)g=3; else if(z>0&&z<3.2&&u<1)g=Math.max(g,Math.abs(m-1.9)<1.0+(2.6-z)*.12&&z>1.1?2:1)}
+      if(X>=0){const z=(A3*X-Y)/A8,m=X%3; if(z>2.55&&z<2.8&&m>1&&m<2.8)g=3; else if(z>0&&z<3.2&&u<1)g=Math.max(g,Math.abs(m-1.9)<1.0+(2.6-z)*.12&&z>1.1?2:1)}
       const i=(py*d.W+px)*4;q[i]=st[g][0];q[i+1]=st[g][1];q[i+2]=st[g][2];q[i+3]=255 } lx.putImageData(li,0,0); G.lm=l }
   G.world=mkc(d.W,d.H); G.dirty=true }
 const SHD={};
-function shadow(body){ if(SHD[body])return SHD[body]; const bk=isBike(body),L=bk?1.0:2.25,W=bk?.30:.98,c=mkc(192,112),x=c.getContext('2d'); x.fillStyle='rgba(18,10,28,.5)';
-  for(let y=0;y<112;y++)for(let q=0;q<192;q++){const X=(q-96)*K/A7,s=(y-56)*K/A3,u=(s-X)/2-.02,v=(s+X)/2-.12;if((Math.abs(u)/L)**5+(Math.abs(v)/W)**5<1)x.fillRect(q,y,1,1)} return SHD[body]=c }
-function bayFill(x,d,s,col){const{u,v}=slotUV(s);x.fillStyle=col;const p=[[u-RD/2+.3,v-BW/2+.08],[u-RD/2+.3,v+BW/2-.08],[u+RD/2-.5,v+BW/2-.08],[u+RD/2-.5,v-BW/2+.08]].map(q=>proj(d,...q)),y0=Math.ceil(p[0][1]),y1=Math.floor(p[2][1]);
+function shadow(body,dir){ if(SHD[body+dir])return SHD[body+dir]; const bk=isBike(body),e=[bk?1.0:2.25,bk?.30:.98],[L,W]=dir==='v'?e.reverse():e,[du,dv]=dir==='v'?[.12,.02]:[.02,.12],c=mkc(192,112),x=c.getContext('2d'); x.fillStyle='rgba(18,10,28,.5)';
+  for(let y=0;y<112;y++)for(let q=0;q<192;q++){const X=(q-96)*K/A7,s=(y-56)*K/A3,u=(s-X)/2-du,v=(s+X)/2-dv;if((Math.abs(u)/L)**5+(Math.abs(v)/W)**5<1)x.fillRect(q,y,1,1)} return SHD[body+dir]=c }
+function bayFill(x,d,s,col){const{u,v,dir}=slotUV(s),{w,dp}=G.plan,A=[-dp/2+.3,dp/2-.5],C=[-w/2+.08,w/2-.08],[a,c]=dir==='u'?[A,C]:[C,A];x.fillStyle=col;const p=[[u+a[0],v+c[0]],[u+a[0],v+c[1]],[u+a[1],v+c[1]],[u+a[1],v+c[0]]].map(q=>proj(d,...q)),y0=Math.ceil(p[0][1]),y1=Math.floor(p[2][1]);
   for(let y=y0;y<=y1;y++){let a=1e9,b=-1e9;for(let i=0;i<4;i++){const[m,n]=[p[i],p[(i+1)%4]];if((m[1]<=y)!==(n[1]<=y)){const t=m[0]+(y-m[1])/(n[1]-m[1])*(n[0]-m[0]);a=Math.min(a,t);b=Math.max(b,t)}}if(b>a)x.fillRect(Math.round(a),y,Math.round(b)-Math.round(a),1)}}
-function parked(){return activeVehicles().map(v=>({v,slot:S.parking.get(v.id)?.slot??0})).sort((a,b)=>a.slot-b.slot)}
-function drawWorld(){ const d=G.d,x=G.world.getContext('2d'); x.clearRect(0,0,d.W,d.H); x.drawImage(G.st,0,0); const list=parked(),occ=new Set(list.map(p=>p.slot));
+function parked(room=curRoom()){return activeVehicles().filter(v=>roomOf(v.id)===room).map(v=>({v,slot:S.parking.get(v.id)?.slot??0})).sort((a,b)=>a.slot-b.slot)}
+const spriteOf=(p,slot=p.slot)=>sprite(artOf(p.v),slotUV(slot).dir==='v'?'isoF':'iso',p.v.color,p.v.rim);
+const depth=p=>{const b=slotUV(p.slot);return b.u+b.v};
+function drawWorld(){ const d=G.d,x=G.world.getContext('2d'); x.clearRect(0,0,d.W,d.H); x.drawImage(G.st,0,0); const list=parked().sort((a,b)=>depth(a)-depth(b)),occ=new Set(list.map(p=>p.slot));
   if(G.drag&&G.drag.slot!=null) bayFill(x,d,G.drag.slot,'rgba(236,210,63,.45)'); else { if(G.hover?.bay!=null&&!occ.has(G.hover.bay)) bayFill(x,d,G.hover.bay,'rgba(255,255,255,.14)'); const s=list.find(p=>p.v.id===ui.sel); if(s) bayFill(x,d,s.slot,'rgba(236,210,63,.38)'); else if(G.hover?.id){const h=list.find(p=>p.v.id===G.hover.id);h&&bayFill(x,d,h.slot,'rgba(255,255,255,.16)')} }
-  if(!list.length){ bayFill(x,d,2,'rgba(236,210,63,.30)') }
-  const pos=p=>{let{u,v}=slotUV(p.slot);if(G.arrive?.id===p.v.id)u+=G.arrive.off;return proj(d,u,v)};
-  for(const p of list){ if(G.drag?.moved&&G.drag.id===p.v.id)continue; const[a,b]=pos(p);x.drawImage(shadow(bodyOf(p.v)),Math.round(a)-96,Math.round(b)-56)}
+  if(!S.vehicles.size){ bayFill(x,d,2,'rgba(236,210,63,.30)') }
+  const pos=p=>{let{u,v,dir}=slotUV(p.slot);if(G.arrive?.id===p.v.id){if(dir==='u')u+=G.arrive.off;else v+=G.arrive.off}return proj(d,u,v)};
+  for(const p of list){ if(G.drag?.moved&&G.drag.id===p.v.id)continue; const[a,b]=pos(p);x.drawImage(shadow(bodyOf(p.v),slotUV(p.slot).dir),Math.round(a)-96,Math.round(b)-56)}
   // night light falls on room and floor; vehicles get one even tint so pools never cut across them
   if(G.lm){x.globalCompositeOperation='multiply';x.drawImage(G.lm,0,0);x.globalCompositeOperation='destination-in';x.drawImage(G.st,0,0);x.globalCompositeOperation='source-over'}
   const vl=G.vl?.width===d.W&&G.vl.height===d.H?G.vl:(G.vl=mkc(d.W,d.H)),y=vl.getContext('2d'); y.globalCompositeOperation='source-over'; y.clearRect(0,0,d.W,d.H);
-  for(const p of list){ if(G.drag?.moved&&G.drag.id===p.v.id)continue; const[a,b]=pos(p);p.px=Math.round(a)-96;p.py=Math.round(b)-94;y.drawImage(sprite(artOf(p.v),'iso',p.v.color,p.v.rim),p.px,p.py)}
-  if(G.drag?.moved){const p=list.find(q=>q.v.id===G.drag.id);if(p){p.px=Math.round(G.drag.wx)-96;p.py=Math.round(G.drag.wy)-94-8;y.drawImage(shadow(bodyOf(p.v)),p.px,p.py+46);y.drawImage(sprite(artOf(p.v),'iso',p.v.color,p.v.rim),p.px,p.py)}}
+  for(const p of list){ if(G.drag?.moved&&G.drag.id===p.v.id)continue; const[a,b]=pos(p);p.px=Math.round(a)-96;p.py=Math.round(b)-94;y.drawImage(spriteOf(p),p.px,p.py)}
+  if(G.drag?.moved){const p=list.find(q=>q.v.id===G.drag.id);if(p){p.px=Math.round(G.drag.wx)-96;p.py=Math.round(G.drag.wy)-94-8;const t=G.drag.slot??p.slot;y.drawImage(shadow(bodyOf(p.v),slotUV(t).dir),p.px,p.py+46);y.drawImage(spriteOf(p,t),p.px,p.py)}}
   if(G.lm){y.globalCompositeOperation='source-atop';y.fillStyle='rgba(34,22,84,.22)';y.fillRect(0,0,d.W,d.H)} x.drawImage(vl,0,0);
   G.list=list; G.dirty=false }
 /* ---------- camera ---------- */
 const cv=()=>document.getElementById('world');
 const dpr=()=>window.devicePixelRatio||1;
 const PHONE=()=>matchMedia('(max-width:999px)').matches, SHEET=.62; // share of the stage the phone sheet covers (same number in style.css)
-const snapZ=z=>{const q=dpr();return PHONE()?Math.max(1,Math.round(z*q))/q:Math.round(z)}; // phones stop on whole device pixels, so the art stays sharp
+const minZ=()=>PHONE()&&dpr()>=3?2/dpr():1, snapZ=z=>{const q=dpr();return PHONE()?Math.max(minZ(),Math.round(z*q))/q:Math.round(z)}; // phones stop on whole device pixels, so the art stays sharp
 const stage=()=>{const r=cv().parentElement.getBoundingClientRect();if(PHONE())return{w:r.width,h:r.height,cx:r.width/2,cy:r.height*(ui.sel?(1-SHEET)/2:.5)};return{w:r.width,h:r.height,cx:(r.width-(ui.sel?388:0))/2,cy:r.height/2}};
 const pxScale=()=>{const z=G.cam.z*dpr();return Number.isInteger(G.cam.z)||Math.abs(z-Math.round(z))<.01?Math.max(1,Math.round(z)):z}; // device px per art px
 function toWorld(cx,cy){const s=stage(),k=pxScale()/dpr();return[(cx-s.cx)/k+G.cam.x,(cy-s.cy)/k+G.cam.y]}
 function toScreen(x,y){const s=stage(),k=pxScale()/dpr();return[(x-G.cam.x)*k+s.cx,(y-G.cam.y)*k+s.cy]}
 function fitZoom(){const s=stage(),d=G.d;if(PHONE()){const q=dpr();return Math.max(1,Math.floor(Math.min(s.w/(d.W-40),s.h/d.H,3)*q))/q}let z=1;for(const k of[2,3,4])if(d.W*k<=s.cx*2+60&&d.H*k<=s.h+20)z=k;return z}
-function home(whole){const d=G.d,p=parked();if(PHONE()&&!whole&&p.length){let x=0,y=0;for(const q of p){const{u,v}=slotUV(q.slot),[a,b]=proj(d,u,v,.5);x+=a/p.length;y+=b/p.length}return{x,y,z:Math.max(1,fitZoom())}}return{x:d.W/2,y:d.H/2,z:fitZoom()}}
+function home(whole){const d=G.d,p=parked();if(PHONE()&&!whole&&p.length){let x=0,y=0;for(const q of p){const{u,v}=slotUV(q.slot),[a,b]=proj(d,u,v,.5);x+=a/p.length;y+=b/p.length}return{x,y,z:Math.max(minZ(),fitZoom())}}return{x:d.W/2,y:d.H/2,z:fitZoom()}}
 function goTo(t,ms=360){ if(REDUCED()||!ms){G.cam={...G.cam,...t};G.anim=null;return frame()} G.anim={from:{...G.cam},to:{...G.cam,...t},t0:performance.now(),ms};frame()}
 let raf=0; function frame(){if(!raf)raf=requestAnimationFrame(tick)}
 function tick(now){ raf=0; if(!G.st)return; let more=false;
@@ -99,16 +115,17 @@ function tick(now){ raf=0; if(!G.st)return; let more=false;
   x.drawImage(G.world,Math.round(s.cx*r-G.cam.x*k),Math.round(s.cy*r-G.cam.y*k),Math.round(G.d.W*k),Math.round(G.d.H*k));
   placeLabels(); if(more)frame() }
 function redraw(){G.dirty=true;frame()}
-function rebuild(refit){ const n=parked(),need=Math.max(COLS,n.length,...n.map(p=>p.slot+1)),stg=need<=5?1:need<=10?2:need<=20?4:need<=40?8:Math.ceil(need/10)*2, grew=G.rows!==stg||!G.d; const old=G.d; G.rows=stg; buildStatic();
-  if(refit||!old) G.cam=home(); else if(grew){G.cam.x+=G.d.ox-old.ox;G.cam.y+=G.d.oy-old.oy;if(!ui.sel)goTo(home())} frame(); return grew&&!!old }
+function rebuild(refit){ const n=parked(),need=Math.max(COLS,n.length,...n.map(p=>p.slot+1)),old=G.d,was=G.plan?.n,room=curRoom(),style=S.set.layout==='rows'?'rows':'walls',bike=n.length>0&&n.every(p=>isBike(bodyOf(p.v))),same=G.key===room+'|'+style+'|'+bike;
+  G.plan=plan(need,bike,style); G.key=room+'|'+style+'|'+bike; const grew=same&&!!old&&G.plan.n!==was; buildStatic();
+  if(refit||!old||!same) G.cam=home(); else if(grew){G.cam.x+=G.d.ox-old.ox;G.cam.y+=G.d.oy-old.oy;if(!ui.sel)goTo(home())} frame(); return grew&&G.plan.n>was }
 function focusOn(id){const p=parked().find(q=>q.v.id===id);if(!p)return;const{u,v}=slotUV(p.slot),[x,y]=proj(G.d,u,v,.5);goTo({x,y,z:PHONE()?Math.max(2,snapZ(G.cam.z)):Math.max(3,Math.round(G.cam.z))})}
-function zoomBy(n,at){const z=Math.max(1,Math.min(5,Math.round(G.anim?G.anim.to.z:G.cam.z)+n));if(z===G.cam.z)return;const s=stage(),b=G.anim?{...G.anim.to}:G.cam;let x=b.x,y=b.y;if(at){const[wx,wy]=toWorld(...at);x=wx-(at[0]-s.cx)/z;y=wy-(at[1]-s.cy)/z}goTo({x,y,z},180)}
+function zoomBy(n,at){const c0=G.anim?G.anim.to.z:G.cam.z,z=n<0&&c0<=1?fitZoom()<1?fitZoom():1:Math.max(1,Math.min(5,(c0<1?0:Math.round(c0))+n));if(z===G.cam.z)return;const s=stage(),b=G.anim?{...G.anim.to}:G.cam;let x=b.x,y=b.y;if(at){const[wx,wy]=toWorld(...at);x=wx-(at[0]-s.cx)/z;y=wy-(at[1]-s.cy)/z}goTo({x,y,z},180)}
 function hit(cx,cy){if(PHONE()){const r=cv().getBoundingClientRect();for(const l of document.querySelectorAll('.lab')){const q=l.getBoundingClientRect();if(cx+r.left>=q.left&&cx+r.left<=q.right&&cy+r.top>=q.top-6&&cy+r.top<=q.bottom+6)return{id:l.dataset.id}}}
-  const[x,y]=toWorld(cx,cy).map(Math.floor);for(const p of[...(G.list||[])].reverse()){const s=sprite(artOf(p.v),'iso',p.v.color,p.v.rim),a=x-p.px,b=y-p.py;if(a>=0&&b>=0&&a<192&&b<144)for(let i=-2;i<3;i++)if(s.al[b*192+Math.min(191,Math.max(0,a+i))])return{id:p.v.id}}
+  const[x,y]=toWorld(cx,cy).map(Math.floor);for(const p of[...(G.list||[])].reverse()){const s=spriteOf(p),a=x-p.px,b=y-p.py;if(a>=0&&b>=0&&a<192&&b<144)for(let i=-2;i<3;i++)if(s.al[b*192+Math.min(191,Math.max(0,a+i))])return{id:p.v.id}}
   const b=bayAt(x,y);return b==null?null:{bay:b}}
-function bayAt(x,y){const d=G.d,X=(x-d.ox)*K/A7,s=(y-d.oy)*K/A3,u=(s-X)/2-U0,v=(s+X)/2-V0;if(u<0||v<0||v>=COLS*BW||u>=G.rows*RD)return null;return Math.floor(u/RD)*COLS+Math.floor(v/BW)}
+function bayAt(x,y){const d=G.d,X=(x-d.ox)*K/A7,s=(y-d.oy)*K/A3,u=(s-X)/2,v=(s+X)/2;const i=G.plan.B.findIndex(b=>Math.abs(u-b.u)<(b.dir==='u'?G.plan.dp:G.plan.w)/2&&Math.abs(v-b.v)<(b.dir==='u'?G.plan.w:G.plan.dp)/2);return i<0?null:i}
 function clampCam(){const D=G.d;G.cam.x=Math.max(0,Math.min(D.W,G.cam.x));G.cam.y=Math.max(0,Math.min(D.H,G.cam.y))}
-function placeLabels(){const L=document.getElementById('labels'),z=G.cam.z;L.classList.toggle('tiny',z<1.6);L.classList.toggle('mini',z<1.05&&PHONE());for(const el of L.children){let p;if(el.dataset.ghost){const{u,v}=slotUV(2);p=proj(G.d,u,v)}else{const q=G.list.find(q=>q.v.id===el.dataset.id);if(!q){el.hidden=true;continue}p=[q.px+96,q.py+94]; const bk=isBike(bodyOf(q.v));p=[p[0]-(bk?14:18),p[1]+(bk?27:32)]}
+function placeLabels(){const L=document.getElementById('labels'),z=G.cam.z;L.classList.toggle('tiny',z<1.6);L.classList.toggle('mini',z<1.05&&PHONE());for(const el of L.children){let p;if(el.dataset.ghost){const{u,v}=slotUV(2);p=proj(G.d,u,v)}else{const q=G.list.find(q=>q.v.id===el.dataset.id);if(!q){el.hidden=true;continue}p=[q.px+96,q.py+94]; const bk=isBike(bodyOf(q.v));p=[p[0]+(bk?14:18)*(slotUV(q.slot).dir==='v'?1:-1),p[1]+(bk?27:32)]}
   const[x,y]=toScreen(...p);el.style.transform=`translate(${Math.round(x)}px,${Math.round(y)}px) translate(-50%,-50%)`}}
 function bindStage(){const c=cv();let d=null,wheel=0,pinch=null;const P=new Map;
   const pt=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};

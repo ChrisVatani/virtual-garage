@@ -9,3 +9,5 @@ A pixel-art garage for tracking drives, mileage, service, repairs and modificati
 Build and asset notes: [ASSETS.md](ASSETS.md). Vehicle names and badges belong to their owners; this is an unofficial personal project.
 
 Published vehicle figures are in `src/specs.js`, each with its source links. They were read from web search results on 29 December 2026, not from the pages themselves, so check them against your registration book. Missing figures are left blank, never estimated. The app itself looks nothing up.
+
+Garages and parking: each vehicle belongs to a garage (`room` on its parking record). `plan()` in `src/garage.js` lays out the bays. Vehicles on the left wall use a mirrored copy of the same art, so asymmetric details such as a bike's exhaust appear on the other side there.
