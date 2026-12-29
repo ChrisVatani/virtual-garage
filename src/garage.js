@@ -19,7 +19,7 @@ function paintSprites(root){ for(const el of root.querySelectorAll('canvas.spr')
 const K=.04,A7=.70711,A3=.35355,A8=.86603,WH=3.2,COLS=5,U0=1.5,V0=1;
 const DG=['111101101101111','010110010010111','111001111100111','111001111001111','101101111001001','111100111001111','111100111101111','111001001001001','111101111101111','111101111001111'];
 const G={cam:{x:0,y:0,z:2},anim:null,rows:1,door:0,doorT:0,hover:null,drag:null,arrive:null,view:null,dirty:true};
-/* Where the bays are. 'walls': noses out along the back wall and the left wall, a driving lane between, islands of four once both walls are full.
+/* Where the bays are. 'face' is the standard. 'walls': noses out along the back wall and the left wall, a driving lane between, islands of four once both walls are full.
    Bays are only ever added at the end of the list, so a parked vehicle keeps its place when the room grows. 'rows': the tight block of rows.
    'face': rows in pairs, noses to a shared lane, so the next pair stands back to back with the last. 'back': free-standing pairs, tails together, a lane all round.
    'court': four sides, all noses to the middle (up to 32 bays; more use 'face'). Its bays spread out as it grows; the other formats never move a bay. */
@@ -36,7 +36,7 @@ function plan(need,bike,style){
   left(3); for(let b=6;b<9&&B.length<need;b++){back(b);left(b-2)}
   const cols=B.filter(b=>b.wall==='b').length; while(B.length<need){if(k)left(ln+3);const u=l0+1.5+k++*(dp+(bike?3:5));for(let i=0;i<4;i++)B.push({u:u+dp/2,v:1.5+dp+(bike?2.6:4.2)+i*w+w/2,dir:'u'})}
   return{B,w,dp,U:Math.max(...B.map(b=>b.u+(b.dir==='u'?dp:w)/2))+1,V:Math.max(V0+cols*w,...B.map(b=>b.v+(b.dir==='u'?w:dp)/2))+.8,door,n:B.length} }
-const styleNow=()=>STYLES[S.set.layout]?S.set.layout:'walls';
+const styleNow=()=>STYLES[S.set.layout]?S.set.layout:'face';
 const slotUV=s=>G.plan.B[s]||G.plan.B[0];
 function dims(){const{U,V}=G.plan;return{U,V,W:Math.ceil((U+V)*A7/K)+24,H:Math.ceil((U+V)*A3/K+WH*A8/K)+30,ox:Math.ceil(U*A7/K)+12,oy:Math.ceil(WH*A8/K)+12}}
 const proj=(d,u,v,z=0)=>[d.ox+A7*(v-u)/K,d.oy+(A3*(u+v)-A8*z)/K];

@@ -1,7 +1,7 @@
 /* ---------- state + storage ---------- */
 const STORES=['vehicles','events','documents','alertActions','parking','settings'];
 const tz=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone}catch{return''}})();
-const DEF={id:'main',unit:'km',currency:tz==='Asia/Bangkok'?'THB':'USD',idleDays:120,labels:'both',theme:'system',lastBackup:null,changedSince:false,ratingMode:'class',weights:{...WEIGHTS},layout:'walls',rooms:[],room:''};
+const DEF={id:'main',unit:'km',currency:tz==='Asia/Bangkok'?'THB':'USD',idleDays:120,labels:'both',theme:'system',lastBackup:null,changedSince:false,ratingMode:'class',weights:{...WEIGHTS},layout:'face',rooms:[],room:''};
 const S={vehicles:new Map,events:new Map,documents:new Map,alertActions:new Map,parking:new Map,set:{...DEF}};
 const ui={sel:null,form:null,view:'garage',filter:'all',hq:'',undo:[],add:null,ret:null};
 let db; const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -10,7 +10,7 @@ const REDUCED=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const isDark=()=>S.set.theme==='dark'||(S.set.theme==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);
 const openDB=()=>new Promise((ok,no)=>{const r=indexedDB.open(APP,SCHEMA);r.onupgradeneeded=()=>STORES.forEach(s=>r.result.objectStoreNames.contains(s)||r.result.createObjectStore(s,{keyPath:'id'}));r.onsuccess=()=>{r.result.onversionchange=()=>r.result.close();ok(r.result)};r.onerror=()=>no(r.error);r.onblocked=()=>no(Error('Another tab is holding an older version open.'))});
 const tx=(stores,fn)=>new Promise((ok,no)=>{const t=db.transaction(stores,'readwrite',{durability:'strict'});t.oncomplete=()=>ok();t.onabort=()=>no(t.error||Error('Save was cancelled'));t.onerror=()=>{};fn(t)});
-async function loadAll(){await Promise.all(STORES.map(s=>new Promise((ok,no)=>{const r=db.transaction(s).objectStore(s).getAll();r.onsuccess=()=>{if(s==='settings')S.set={...DEF,...(r.result[0]||{})};else S[s]=new Map(r.result.map(x=>[x.id,x]));ok()};r.onerror=()=>no(r.error)})))}
+async function loadAll(){await Promise.all(STORES.map(s=>new Promise((ok,no)=>{const r=db.transaction(s).objectStore(s).getAll();r.onsuccess=()=>{if(s==='settings'){S.set={...DEF,...(r.result[0]||{})};if(S.set.layout==='walls'&&!S.set.layoutPicked)S.set.layout='face'/* 'walls' used to be saved as the standard, not chosen */}else S[s]=new Map(r.result.map(x=>[x.id,x]));ok()};r.onerror=()=>no(r.error)})))}
 /* Every change goes through commit: disk first, then memory, then one undo entry. */
 async function commit(label,ch,{undo=true,quiet=false,set:ps=null}={}){
   const was=ps&&Object.fromEntries(Object.keys(ps).map(k=>[k,S.set[k]])),set={...S.set,...ps,changedSince:true}, stores=[...new Set([...ch.map(c=>c[0]),'settings'])];
@@ -74,7 +74,7 @@ function renderLabels(){const L=$('#labels'),vs=parked(),m=S.set.labels,off=m===
 function renderRooms(){const l=rooms(),c=curRoom(),n=r=>parked(r).length,bad=r=>parked(r).some(p=>attention.cache?.has(p.v.id)),B=$('#rooms');B.hidden=!activeVehicles().length;B.classList.toggle('focusv',!!ui.sel);const x=B.scrollLeft;
   B.innerHTML=`<button data-act="rooms" title="Edit garages">${ic('rooms')}${l.length>1?'<span class="vh">Edit garages</span>':'Garages'}</button>`+(l.length>1?l.map(r=>`<button data-act="room" data-r="${esc(r)}" aria-pressed="${r===c}">${esc(roomName(r))} <small>${n(r)}</small>${bad(r)?'<i title="Something here needs attention" aria-label="needs attention"></i>':''}</button>`).join(''):'');B.scrollLeft=x}
 async function goRoom(r){if(r===curRoom())return;closePanel();S.set.room=r;rebuild(true);renderRooms();renderLabels();$('#rooms [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});await saveSet({room:r})}
-const setLayout=async k=>{await saveSet({layout:k});rebuild(true);renderLabels()};
+const setLayout=async k=>{await saveSet({layout:k,layoutPicked:true});rebuild(true);renderLabels()};
 /* small drawing of a format, made from the real plan: dark end = nose */
 const planIcon=k=>{const q=plan(k==='court'?12:k==='walls'?14:10,false,k),X=(u,v)=>(v-u)*.7,Y=(u,v)=>(u+v)*.35,pt=L=>L.map(([u,v])=>X(u,v).toFixed(1)+','+Y(u,v).toFixed(1)).join(' '),bx=(a,b,c,d)=>pt([[a,c],[a,d],[b,d],[b,c]]);
   const car=b=>{const s=b.in?-1:1,f=(m,n)=>b.dir==='u'?bx(b.u+m*s,b.u+n*s,b.v-1,b.v+1):bx(b.u-1,b.u+1,b.v+m*s,b.v+n*s);return`<polygon class="c" points="${f(-2.3,2.3)}"/><polygon class="n" points="${f(1,2.3)}"/>`};
