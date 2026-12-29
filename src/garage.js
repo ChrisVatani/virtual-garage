@@ -20,16 +20,23 @@ const K=.04,A7=.70711,A3=.35355,A8=.86603,WH=3.2,COLS=5,U0=1.5,V0=1;
 const DG=['111101101101111','010110010010111','111001111100111','111001111001111','101101111001001','111100111001111','111100111101111','111001001001001','111101111101111','111101111001111'];
 const G={cam:{x:0,y:0,z:2},anim:null,rows:1,door:0,doorT:0,hover:null,drag:null,arrive:null,view:null,dirty:true};
 /* Where the bays are. 'walls': noses out along the back wall and the left wall, a driving lane between, islands of four once both walls are full.
-   Bays are only ever added at the end of the list, so a parked vehicle keeps its place when the room grows. 'rows': the tight block of rows. */
+   Bays are only ever added at the end of the list, so a parked vehicle keeps its place when the room grows. 'rows': the tight block of rows.
+   'face': rows in pairs, noses to a shared lane, so the next pair stands back to back with the last. 'back': free-standing pairs, tails together, a lane all round.
+   'court': four sides, all noses to the middle (up to 32 bays; more use 'face'). Its bays spread out as it grows; the other formats never move a bay. */
+const STYLES={walls:'Along the walls',face:'Face to face',back:'Back to back',court:'Courtyard',rows:'Tight rows'};
 function plan(need,bike,style){
   const w=bike?1.9:3,dp=bike?3.4:5.4,B=[],back=n=>{for(let i=B.filter(b=>b.wall==='b').length;i<n;i++)B.push({u:U0+dp/2,v:V0+i*w+w/2,dir:'u',wall:'b'})};
   if(style==='rows'){const n=need<=5?1:need<=10?2:need<=20?4:need<=40?8:Math.ceil(need/10)*2;for(let i=0;i<n*COLS;i++)B.push({u:U0+Math.floor(i/COLS)*5.4+2.7,v:V0+(i%COLS)*3+1.5,dir:'u'});return{B,w:3,dp:5.4,U:U0+n*5.4+1,V:V0+COLS*3+.8,door:1.9,n:B.length}}
-  back(5); if(need<=5){B[1].in=B[4].in=true;return{B,w,dp,U:U0+dp+1,V:V0+5*w+.8,door:1.9,n:5}}
+  if(style==='court'&&need<=32){const n=Math.max(2,Math.ceil(need/4)),s=U0+dp+.6,e=s+n*w+.6+dp/2,at=i=>s+(i+.5)*w; for(let i=0;i<n;i++)B.push({u:U0+dp/2,v:at(i),dir:'u'},{u:e,v:at(i),dir:'u',in:1},{u:at(i),v:1.5+dp/2,dir:'v'},{u:at(i),v:e,dir:'v',in:1}); return{B,w,dp,U:e+dp/2+1,V:e+dp/2+1,door:2.6,n:B.length} }
+  if(style==='face'||style==='back'||style==='court'){ const bk=style==='back',lane=bike?4:6,v0=V0+(bk?1.2:0),u0=bk?bike?4.6:5.6:U0,step=2*dp+lane+.3,N=16; let n=Math.max(8,need+need%2); if(n>N&&n%N&&n%N<8)n+=8-n%N;
+    for(let i=0;i<n;i++){const k=Math.floor(i/N),c=Math.floor(i%N/2),far=i%2,v=v0+(c+.5)*w,a=u0+k*step; B.push(bk?{u:a+(far?.5:1.5)*dp+(far?0:.3),v,dir:'u',in:far}:{u:a+(far?1.5*dp+lane:.5*dp),v,dir:'u',in:far})}
+    return{B,w,dp,U:Math.max(...B.map(b=>b.u))+dp/2+(bk?bike?2.6:3.6:1),V:v0+Math.min(n,N)/2*w+(bk?2:.8),door:bk?2.1:U0+dp+(lane-3.3)/2,n,pair:1} }
+  back(5); if(need<=5)return{B,w,dp,U:U0+dp+1,V:V0+5*w+.8,door:1.9,n:5};
   const door=U0+dp+.5,l0=door+3.6; let ln=0,k=0; const left=n=>{while(ln<n)B.push({u:l0+ln++*w+w/2,v:1.5+dp/2,dir:'v',wall:'l'})};
   left(3); for(let b=6;b<9&&B.length<need;b++){back(b);left(b-2)}
   const cols=B.filter(b=>b.wall==='b').length; while(B.length<need){if(k)left(ln+3);const u=l0+1.5+k++*(dp+(bike?3:5));for(let i=0;i<4;i++)B.push({u:u+dp/2,v:1.5+dp+(bike?2.6:4.2)+i*w+w/2,dir:'u'})}
-  B.forEach((b,i)=>b.in=i%3===1); // every third one parks nose in, so a full room does not look like a showroom
   return{B,w,dp,U:Math.max(...B.map(b=>b.u+(b.dir==='u'?dp:w)/2))+1,V:Math.max(V0+cols*w,...B.map(b=>b.v+(b.dir==='u'?w:dp)/2))+.8,door,n:B.length} }
+const styleNow=()=>STYLES[S.set.layout]?S.set.layout:'walls';
 const slotUV=s=>G.plan.B[s]||G.plan.B[0];
 function dims(){const{U,V}=G.plan;return{U,V,W:Math.ceil((U+V)*A7/K)+24,H:Math.ceil((U+V)*A3/K+WH*A8/K)+30,ox:Math.ceil(U*A7/K)+12,oy:Math.ceil(WH*A8/K)+12}}
 const proj=(d,u,v,z=0)=>[d.ox+A7*(v-u)/K,d.oy+(A3*(u+v)-A8*z)/K];
@@ -46,9 +53,9 @@ function buildStatic(){
     const m=a%1.2; if(z<.9){ if(z>.84)return N[2]; return m<.05?N[4]:((m>.10&&m<.17&&(z%.3)<.05)?N[1]:N[3]) }
     if(m<.05) return N[1]; if(m<.10) return N[2]; if(((m>.18&&m<.23)||(m>1.10&&m<1.16))&&(z%.32)<.05) return left?'w2l':'w1l'; if(z<1.0) return N[1]; return N[0] };
   const floor=(u,v)=>{ const iu=Math.floor(u/K),iv=Math.floor(v/K);
-    for(const i of near.get(Math.floor(u)*999+Math.floor(v))||[]){ const b=B[i],a=b.dir==='u',w=(a?u-b.u:v-b.v)+RD/2,l=(a?v-b.v:b.u-u)+BW/2; if(w<0||w>RD||l<-.055||l>BW+.055)continue; const nr=Math.min(Math.abs(l),Math.abs(BW-l));
+    for(const i of near.get(Math.floor(u)*999+Math.floor(v))||[]){ const b=B[i],a=b.dir==='u',w0=(a?u-b.u:v-b.v)+RD/2,w=b.in?RD-w0:w0,l=(a?v-b.v:b.u-u)+BW/2; if(w<0||w>RD||l<-.055||l>BW+.055)continue; const nr=Math.min(Math.abs(l),Math.abs(BW-l));
       if(nr<.055&&w>.25&&w<RD-.5) return (w%.62)<.44?'y':'f'; if(w>.19&&w<.27) return (((l%.62)+.62)%.62)<.44?'y':'f';
-      const t=String(i+1),gx=(l-.35)/.085,gy=(w-RD+.98)/.085; if(gx>=0&&gy>=0&&gy<5&&gx<t.length*4){const k=Math.floor(gx/4),q=Math.floor(gx%4); if(q<3&&DG[+t[k]][Math.floor(gy)*3+q]==='1') return 'fs'} }
+      const t=String(i+1),gx=(l-.35)/.085,gy=(b.in?w0-.55:w-RD+.98)/.085; if(gx>=0&&gy>=0&&gy<5&&gx<t.length*4){const k=Math.floor(gx/4),q=Math.floor(gx%4); if(q<3&&DG[+t[k]][Math.floor(gy)*3+q]==='1') return 'fs'} }
     if(u>U-.62&&u<U-.38&&v>.4&&v<V-.4) return ((u+v)%.7)<.35?'y':'fd';
     if(u<.12||v<.12) return 'fd'; const h=hash(iu>>1,iv>>1); return h>.993?'fs':h<.006?'fd':((Math.floor(u/2.7)+Math.floor(v/3))%2?'f':'f2') };
   for(let py=0;py<d.H;py++)for(let px=0;px<d.W;px++){ const X=(px+.5-d.ox)*K/A7,Y=(py+.5-d.oy)*K; let k=null,z,a;
@@ -64,12 +71,12 @@ function buildStatic(){
   const rows=S.set.layout==='rows',big=!rows&&B.length>5; let P=[['shelf',.42,2.0],['cabinet',.45,3.7],['peg',.02,6.3],['bench',.5,6.3],['poster',.02,8.7],['drums',.55,9.0],['cabinet',.45,10.8],['poster',.02,12.2],['tires',.75,12.4],['shelf',.42,14.6],['poster',.02,17],['cabinet',.45,18.3],['shelf',.42,20.4],['drums',.55,22],['tires',.75,23.6],['compressor',1.2,.45]];
   if(rows)for(let b=U0,r=0;r<B.length/5;r++,b+=5.4)P.push(['wheels',r?b+1.5:6.7,.12],...(r?[['tires',b+3.6,.45],['drums',b+4.7,.5]]:[]));
   else if(!big)BW<3||P.push(['wheels',U-1.2,.12]); else{P.push(['wheels',4,.12]);for(let u=du+5.4,i=0;u<U-1;u+=3,i++)P.push([['wheels','tires','wheels','drums'][i%4],u,i%2?.5:.12])}
-  P=P.filter(([n,u,v])=>v<V-1&&u<U-.7);
+  P=P.filter(([n,u,v])=>v<V-1&&u<U-.7&&!(v<.6&&u>du-1.1&&u<du+4.2&&n==='wheels'));
   P.push(['jack',U-1.6+.3,V-.55]);
   P.sort((a,b)=>a[1]+a[2]-b[1]-b[2]); for(const[n,u,v]of P){const i=IMG['prop/'+n],[sx,sy]=proj(d,u,v);x.drawImage(i,Math.round(sx-i.width/2),Math.round(sy-PROP_OY[n]))}
   G.st=c; G.d=d;
   // light map for the night theme: three hard steps, multiplied over the finished scene
-  G.lm=null; if(dark){ const l=mkc(d.W,d.H),lx=l.getContext('2d'),li=lx.createImageData(d.W,d.H),q=li.data,st=[[104,98,168],[158,140,176],[226,204,188],[255,244,222]],L=[]; B.forEach((b,i)=>{if(!(i%2)||BW<3&&!(i%3))L.push([b.u-.2,b.v])}); if(big)for(let u=du+1.6;u<U-2;u+=7)for(let v=V-4;v>8;v-=7)L.push([u,v]);
+  G.lm=null; if(dark){ const l=mkc(d.W,d.H),lx=l.getContext('2d'),li=lx.createImageData(d.W,d.H),q=li.data,st=[[104,98,168],[158,140,176],[226,204,188],[255,244,222]],L=[]; B.forEach((b,i)=>{if(!((G.plan.pair?i>>1:i)%2)||BW<3&&!(i%3))L.push([b.u-.2,b.v])}); if(big)for(let u=du+1.6;u<U-2;u+=7)for(let v=V-4;v>8;v-=7)L.push([u,v]);
     for(let py=0;py<d.H;py++)for(let px=0;px<d.W;px++){ const X=(px-d.ox)*K/A7,Y=(py-d.oy)*K,s=(Y+.45)/A3,u=(s-X)/2,v=(s+X)/2; let g=0; for(const[a,b]of L){const e=Math.hypot(u-a,(v-b)*1.05);g=Math.max(g,e<1.5?3:e<2.35?2:e<3.3?1:0)}
       if(X>=0){const z=(A3*X-Y)/A8,m=X%3; if(z>2.55&&z<2.8&&m>1&&m<2.8)g=3; else if(z>0&&z<3.2&&u<1)g=Math.max(g,Math.abs(m-1.9)<1.0+(2.6-z)*.12&&z>1.1?2:1)}
       const i=(py*d.W+px)*4;q[i]=st[g][0];q[i+1]=st[g][1];q[i+2]=st[g][2];q[i+3]=255 } lx.putImageData(li,0,0); G.lm=l }
@@ -79,15 +86,14 @@ function shadow(body,dir){ if(SHD[body+dir])return SHD[body+dir]; const bk=isBik
   for(let y=0;y<112;y++)for(let q=0;q<192;q++){const X=(q-96)*K/A7,s=(y-56)*K/A3,u=(s-X)/2-du,v=(s+X)/2-dv;if((Math.abs(u)/L)**5+(Math.abs(v)/W)**5<1)x.fillRect(q,y,1,1)} return SHD[body+dir]=c }
 function bayFill(x,d,s,col){const{u,v,dir}=slotUV(s),{w,dp}=G.plan,A=[-dp/2+.3,dp/2-.5],C=[-w/2+.08,w/2-.08],[a,c]=dir==='u'?[A,C]:[C,A];x.fillStyle=col;const p=[[u+a[0],v+c[0]],[u+a[0],v+c[1]],[u+a[1],v+c[1]],[u+a[1],v+c[0]]].map(q=>proj(d,...q)),y0=Math.ceil(p[0][1]),y1=Math.floor(p[2][1]);
   for(let y=y0;y<=y1;y++){let a=1e9,b=-1e9;for(let i=0;i<4;i++){const[m,n]=[p[i],p[(i+1)%4]];if((m[1]<=y)!==(n[1]<=y)){const t=m[0]+(y-m[1])/(n[1]-m[1])*(n[0]-m[0]);a=Math.min(a,t);b=Math.max(b,t)}}if(b>a)x.fillRect(Math.round(a),y,Math.round(b)-Math.round(a),1)}}
-function parked(room=curRoom()){return activeVehicles().filter(v=>roomOf(v.id)===room).map(v=>({v,slot:S.parking.get(v.id)?.slot??0,turn:S.parking.get(v.id)?.turn})).sort((a,b)=>a.slot-b.slot)}
-/* Which way it faces: the owner's choice ('in' or 'out'), else the bay's own habit. Rear art faces away from the left wall; its mirror faces away from the back wall. */
-const noseIn=(p,slot=p.slot)=>p.turn?p.turn==='in':!!slotUV(slot).in;
-const spriteOf=(p,slot=p.slot)=>{const v=slotUV(slot).dir==='v';return sprite(artOf(p.v),noseIn(p,slot)?v?'rear':'rearF':v?'isoF':'iso',p.v.color,p.v.rim)};
+function parked(room=curRoom()){return activeVehicles().filter(v=>roomOf(v.id)===room).map(v=>({v,slot:S.parking.get(v.id)?.slot??0})).sort((a,b)=>a.slot-b.slot)}
+/* The bay decides which way a vehicle faces, so a whole row faces one way. `in` bays point their nose at the back wall (rearF) or the left wall (rear). */
+const spriteOf=(p,slot=p.slot)=>{const b=slotUV(slot),v=b.dir==='v';return sprite(artOf(p.v),b.in?v?'rear':'rearF':v?'isoF':'iso',p.v.color,p.v.rim)};
 const depth=p=>{const b=slotUV(p.slot);return b.u+b.v};
 function drawWorld(){ const d=G.d,x=G.world.getContext('2d'); x.clearRect(0,0,d.W,d.H); x.drawImage(G.st,0,0); const list=parked().sort((a,b)=>depth(a)-depth(b)),occ=new Set(list.map(p=>p.slot));
   if(G.drag&&G.drag.slot!=null) bayFill(x,d,G.drag.slot,'rgba(236,210,63,.45)'); else { if(G.hover?.bay!=null&&!occ.has(G.hover.bay)) bayFill(x,d,G.hover.bay,'rgba(255,255,255,.14)'); const s=list.find(p=>p.v.id===ui.sel); if(s) bayFill(x,d,s.slot,'rgba(236,210,63,.38)'); else if(G.hover?.id){const h=list.find(p=>p.v.id===G.hover.id);h&&bayFill(x,d,h.slot,'rgba(255,255,255,.16)')} }
   if(!S.vehicles.size){ bayFill(x,d,2,'rgba(236,210,63,.30)') }
-  const pos=p=>{let{u,v,dir}=slotUV(p.slot);if(G.arrive?.id===p.v.id){if(dir==='u')u+=G.arrive.off;else v+=G.arrive.off}return proj(d,u,v)};
+  const pos=p=>{let{u,v,dir}=slotUV(p.slot);if(G.arrive?.id===p.v.id){const o=slotUV(p.slot).in?-G.arrive.off:G.arrive.off;if(dir==='u')u+=o;else v+=o}return proj(d,u,v)};
   for(const p of list){ if(G.drag?.moved&&G.drag.id===p.v.id)continue; const[a,b]=pos(p);x.drawImage(shadow(bodyOf(p.v),slotUV(p.slot).dir),Math.round(a)-96,Math.round(b)-56)}
   // night light falls on room and floor; vehicles get one even tint so pools never cut across them
   if(G.lm){x.globalCompositeOperation='multiply';x.drawImage(G.lm,0,0);x.globalCompositeOperation='destination-in';x.drawImage(G.st,0,0);x.globalCompositeOperation='source-over'}
@@ -118,7 +124,7 @@ function tick(now){ raf=0; if(!G.st)return; let more=false;
   x.drawImage(G.world,Math.round(s.cx*r-G.cam.x*k),Math.round(s.cy*r-G.cam.y*k),Math.round(G.d.W*k),Math.round(G.d.H*k));
   placeLabels(); if(more)frame() }
 function redraw(){G.dirty=true;frame()}
-function rebuild(refit){ const n=parked(),need=Math.max(COLS,n.length,...n.map(p=>p.slot+1)),old=G.d,was=G.plan?.n,room=curRoom(),style=S.set.layout==='rows'?'rows':'walls',bike=n.length>0&&n.every(p=>isBike(bodyOf(p.v))),same=G.key===room+'|'+style+'|'+bike;
+function rebuild(refit){ const n=parked(),need=Math.max(COLS,n.length,...n.map(p=>p.slot+1)),old=G.d,was=G.plan?.n,room=curRoom(),style=styleNow(),bike=n.length>0&&n.every(p=>isBike(bodyOf(p.v))),same=G.key===room+'|'+style+'|'+bike;
   G.plan=plan(need,bike,style); G.key=room+'|'+style+'|'+bike; const grew=same&&!!old&&G.plan.n!==was; buildStatic();
   if(refit||!old||!same) G.cam=home(); else if(grew){G.cam.x+=G.d.ox-old.ox;G.cam.y+=G.d.oy-old.oy;if(!ui.sel)goTo(home())} frame(); return grew&&G.plan.n>was }
 function focusOn(id){const p=parked().find(q=>q.v.id===id);if(!p)return;const{u,v}=slotUV(p.slot),[x,y]=proj(G.d,u,v,.5);goTo({x,y,z:PHONE()?Math.max(2,snapZ(G.cam.z)):Math.max(3,Math.round(G.cam.z))})}

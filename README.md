@@ -10,4 +10,4 @@ Build and asset notes: [ASSETS.md](ASSETS.md). Vehicle names and badges belong t
 
 Published vehicle figures are in `src/specs.js`, each with its source links. They were read from web search results on 29 December 2026, not from the pages themselves, so check them against your registration book. Missing figures are left blank, never estimated. The app itself looks nothing up.
 
-Garages and parking: each vehicle belongs to a garage (`room` on its parking record). `plan()` in `src/garage.js` lays out the bays. Vehicles on the left wall use a mirrored copy of the same art, so asymmetric details such as a bike's exhaust appear on the other side there.
+Garages and parking: each vehicle belongs to a garage (`room` on its parking record). `plan()` in `src/garage.js` lays out the bays for the five parking formats (`STYLES`). The bay decides which way a vehicle faces, so a row always faces one way. Two pictures cover four directions: front, rear and their mirrored copies, so asymmetric details such as a bike's exhaust appear on the other side in a mirrored bay.
