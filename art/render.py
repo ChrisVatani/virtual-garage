@@ -23,7 +23,7 @@ def ell(p,c,r):
     k=np.sqrt(sum(((p[i]-c[i])/r[i])**2 for i in range(3))); return (k-1)*min(r)
 def cap(p,a,b,r,r2=None):
     a=np.array(a,float);b=np.array(b,float);ba=b-a;pa=[p[i]-a[i] for i in range(3)]
-    h=np.clip(sum(pa[i]*ba[i] for i in range(3))/(ba@ba),0,1)
+    h=np.clip(sum(pa[i]*ba[i] for i in range(3))/(ba@ba+1e-12),0,1)
     rr=r if r2 is None else r+(r2-r)*h
     return np.sqrt(sum((pa[i]-ba[i]*h)**2 for i in range(3)))-rr
 def cyl(p,c,r,hw,rd=.02):
@@ -45,7 +45,8 @@ P=dict(
  lamp=['#7d8ea0','#aabccb','#d3e2ea','#edf6f8','#ffffff'], amber=['#8a3c12','#c4621a','#ee8a24','#ffb04a','#ffd58a'],
  red=['#4f0d18','#7d1522','#b41f2c','#e0393e','#ff7a6b'], gold=['#5b3d16','#8a6120','#b98a34','#dcb257','#f6dc93'],
  steel=['#6d7f8c','#93a6b1','#b4c6cf','#ccdbe1','#e6f0f2'], blue=['#26357a','#3450a4','#4a70cc','#5f9be0','#8cc8f0'], yellow=['#7a5f14','#b08c1c','#dcb928','#f2dc48','#fbf08e'], peg=['#6b5a48','#93805f','#b5a27c','#c9b890','#dccfa9'],
- dark=['#060609','#0b0b10','#101017','#16161f','#1e1e29'], tan=['#3b241c','#5a382a','#7c503a','#9c6c4f','#bd8e6d'])
+ dark=['#060609','#0b0b10','#101017','#16161f','#1e1e29'], tan=['#3b241c','#5a382a','#7c503a','#9c6c4f','#bd8e6d'],
+ skin=['#6e3b2a','#96563c','#c07a54','#dc9c72','#f0bd94'], green=['#1f3d2b','#2f5c38','#478246','#6ba855','#9bd070'], neon=['#d9468f','#f0609f','#ff86b4','#ffb0cd','#ffe0ec'])
 M={'paint':0}; 
 for i,k in enumerate(P): M[k]=i+1
 RAMP=np.zeros((len(P)+1,5,3),np.uint8)

@@ -1,5 +1,5 @@
 /* ---------- sprites ---------- */
-const IMG={},SPR={},PROP_OY={cabinet:48,bench:70,peg:76,shelf:60,drums:28,poster:56,tires:32,wheels:72,compressor:28,jack:20};
+const IMG={},SPR={},PROP_OY={cabinet:48,bench:70,peg:76,shelf:60,drums:28,poster:56,tires:32,wheels:72,compressor:28,jack:20,vending:64,arcade:60,sofa:40,coffee:44,engine:44,changer:48,washer:48,welder:48,crane:64,plant:44,exting:44,clock:48,neon:64,trophy:56,flag:60,poster2:56,blueprint:60,window:60,mop:44,cat:12,cat1:12,cones:16,post_l:68,post_r:68,table:48};
 const mkc=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 async function loadArt(){await Promise.all(Object.entries(ASSETS).map(([k,s])=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>{IMG[k]=i;ok()};i.onerror=()=>no(Error('art '+k));i.src=s})))}
 function sprite(art,view,hex,rim){ const k=art+view+hex+(rim||''); if(SPR[k])return SPR[k];
@@ -11,13 +11,14 @@ function sprite(art,view,hex,rim){ const k=art+view+hex+(rim||''); if(SPR[k])ret
   if(rim){const g=mkc(c.width,c.height),y=g.getContext('2d',{willReadFrequently:true});y.drawImage(IMG[`${art}/${view}_rim`],0,0);const e=y.getImageData(0,0,c.width,c.height),f=e.data,q=paintRamp(rim);for(let i=0;i<f.length;i+=4)if(f[i+3]){const s=q[Math.round(f[i]/36)];f[i]=s[0];f[i+1]=s[1];f[i+2]=s[2]}y.putImageData(e,0,0);x.drawImage(g,0,0)}
   const m=x.getImageData(0,0,c.width,c.height).data; let x0=1e9,x1=0,y0=1e9,y1=0; const al=new Uint8Array(c.width*c.height);
   for(let y=0;y<c.height;y++)for(let q=0;q<c.width;q++) if(m[(y*c.width+q)*4+3]){al[y*c.width+q]=1;x0=Math.min(x0,q);x1=Math.max(x1,q);y0=Math.min(y0,y);y1=Math.max(y1,y)}
-  c.box=[x0,y0,x1-x0+1,y1-y0+1]; c.al=al; const ks=Object.keys(SPR); if(ks.length>260) delete SPR[ks[0]]; return SPR[k]=c }
+  c.box=[x0,y0,x1-x0+1,y1-y0+1]; c.al=al; const ks=Object.keys(SPR); if(ks.length>520) delete SPR[ks[0]]; return SPR[k]=c }
 /* paints every <canvas class="spr"> under root: cropped, whole-number scale */
 function paintSprites(root){ for(const el of root.querySelectorAll('canvas.spr')){ const{art,color,rim,view,w,h,s}=el.dataset,im=sprite(art,view||'iso',color,rim),[x,y,bw,bh]=im.box,W=+w,H=+h,k=+s||1;
   el.width=W;el.height=H;el.style.width=W*k+'px';el.style.height=H*k+'px';el.getContext('2d').drawImage(im,x,y,bw,bh,Math.round((W-bw)/2),view==='side'?H-bh-2:Math.round((H-bh)/2),bw,bh)}}
 /* ---------- isometric workshop ---------- u: from back wall to the front, v: along the back wall, z: up (metres) */
 const K=.04,A7=.70711,A3=.35355,A8=.86603,WH=3.2,COLS=5,U0=1.5,V0=1;
 const DG=['111101101101111','010110010010111','111001111100111','111001111001111','101101111001001','111100111001111','111100111101111','111001001001001','111101111101111','111101111001111'];
+const LET=['010101111101101','110101110101110','011100100100011','110101101101110','111100110100111','111100110100100','011100101101011','101101111101101'];
 const G={cam:{x:0,y:0,z:2},anim:null,rows:1,door:0,doorT:0,hover:null,drag:null,arrive:null,view:null,dirty:true};
 /* Where the bays are. 'face' is the standard. 'walls': noses out along the back wall and the left wall, a driving lane between, islands of four once both walls are full.
    Bays are only ever added at the end of the list, so a parked vehicle keeps its place when the room grows. 'rows': the tight block of rows.
@@ -31,7 +32,7 @@ function plan(need,bike,style){
   if(style==='face'&&need<=5)style='walls'; // one row, one way
   if(style==='face'||style==='back'||style==='court'){ const bk=style==='back',lane=bike?4:6,v0=V0+(bk?1.2:0),u0=bk?bike?4.6:5.6:U0,step=2*dp+lane+.3,N=16; let n=Math.max(8,need+need%2); if(n>N&&n%N&&n%N<8)n+=8-n%N; if(!bk)n=n<=10?10:n<=N?n:Math.ceil(n/8)*8;
     for(let i=0;i<n;i++){const k=Math.floor(i/N),j=i%N,[c,far]=bk||!k&&j>9?[j>>1,j%2]:k?[j%8,j>>3]:[j%5,j<5?0:1],v=v0+(c+.5)*w,a=u0+k*step; B.push(bk?{u:a+(far?.5:1.5)*dp+(far?0:.3),v,c,dir:'u',in:far}:{u:a+(far?1.5*dp+lane:.5*dp),v,c,dir:'u',in:far})}
-    return{B,w,dp,U:Math.max(...B.map(b=>b.u))+dp/2+(bk?bike?2.6:3.6:1),V:v0+Math.max(...B.map(b=>b.c+1))*w+(bk?2:.8),door:bk?2.1:U0+dp+(lane-3.3)/2,n} }
+    return{B,w,dp,U:Math.max(...B.map(b=>b.u))+dp/2+(bk?bike?2.6:3.6:1),V:v0+Math.max(...B.map(b=>b.c+1))*w+(bk?2:.8),door:bk?2.1:U0+dp+(lane-3.3)/2,n,step,lanes:bk?[]:[...new Set(B.map(b=>+(b.u-(b.in?dp+lane:0)+dp/2+lane/2).toFixed(2)))].filter(u=>B.some(b=>b.u>u))} }
   back(5); if(need<=5)return{B,w,dp,U:U0+dp+1,V:V0+5*w+.8,door:1.9,n:5};
   const door=U0+dp+.5,l0=door+3.6; let ln=0,k=0; const left=n=>{while(ln<n)B.push({u:l0+ln++*w+w/2,v:1.5+dp/2,dir:'v',wall:'l'})};
   left(3); for(let b=6;b<9&&B.length<need;b++){back(b);left(b-2)}
@@ -43,14 +44,25 @@ function dims(){const{U,V}=G.plan;return{U,V,W:Math.ceil((U+V)*A7/K)+24,H:Math.c
 const proj=(d,u,v,z=0)=>[d.ox+A7*(v-u)/K,d.oy+(A3*(u+v)-A8*z)/K];
 const hash=(a,b)=>{let h=(a*374761393+b*668265263)|0;h=(h^(h>>>13))*1274126177|0;return((h^(h>>>16))>>>0)/4294967296};
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
-const PAL=Object.fromEntries(Object.entries({w1:'#b9cad3',w1d:'#94a8b4',w1l:'#dbe7eb',w2:'#96a9b6',w2d:'#74889a',w2l:'#b7c8d1',b1:'#4a70cc',b1d:'#3450a4',b2:'#34509c',b2d:'#283c7c',cap:'#d5e1e6',capd:'#a9bac5',out:'#3a2b3d',out2:'#2c2030',f:'#66586f',f2:'#6b5d74',fs:'#82748a',fd:'#4c4055',y:'#ecd23f',yd:'#b89f33',lamp:'#fff6d8',dr:'#a8b7c1',drd:'#7d8e9b',sky:'#a9d3ea',sky2:'#cfe8f3',nsky:'#1b2147',star:'#cfd8ff',gr:'#7d8a63'}).map(([k,v])=>[k,rgb(v)]));
+const PAL=Object.fromEntries(Object.entries({w1:'#b9cad3',w1d:'#94a8b4',w1l:'#dbe7eb',w2:'#96a9b6',w2d:'#74889a',w2l:'#b7c8d1',b1:'#4a70cc',b1d:'#3450a4',b2:'#34509c',b2d:'#283c7c',cap:'#d5e1e6',capd:'#a9bac5',out:'#3a2b3d',out2:'#2c2030',f:'#66586f',f2:'#6b5d74',fs:'#82748a',fd:'#4c4055',y:'#ecd23f',yd:'#b89f33',lamp:'#fff6d8',dr:'#a8b7c1',drd:'#7d8e9b',sky:'#a9d3ea',sky2:'#cfe8f3',r1:'#c8473f',r1d:'#8f2c33',n1:'#4d9a63',n1d:'#2f6b46',o1:'#dd9a2e',o1d:'#a86c1c',nsky:'#1b2147',star:'#cfd8ff',gr:'#7d8a63'}).map(([k,v])=>[k,rgb(v)]));
+/* fl: on the left wall, so the picture is mirrored. These were drawn for the left wall already. */
+const NOFLIP=new Set(['wheels','compressor','jack']),WALLP=new Set(['window','flag','poster2','blueprint','trophy','poster','neon','clock','exting','peg']);
+function drawProp(x,d,n,u,v,fl){const i=IMG['prop/'+n],[sx,sy]=proj(d,u,v),X=Math.round(sx-i.width/2),Y=Math.round(sy-PROP_OY[n]);if(fl&&!NOFLIP.has(n)){x.save();x.translate(X+i.width,Y);x.scale(-1,1);x.drawImage(i,0,0);x.restore()}else x.drawImage(i,X,Y)}
+/* paint and wear on the floor: lane arrows, a rug in the lounge, tire marks, stains */
+function floorPaint(x,d){const{U,V,lanes=[],w}=G.plan,S_=K*.9,px=(u,v)=>{const[a,b]=proj(d,u,v);x.fillRect(Math.round(a),Math.round(b),1,1)};
+  const area=(u0,u1,v0,v1,f)=>{for(let u=u0;u<u1;u+=S_)for(let v=v0;v<v1;v+=S_){const c=f(u-u0,v-v0);if(c){x.fillStyle=c;px(u,v)}}};
+  for(const l of lanes)for(let v=3.2,i=0;v<V-3;v+=6.2,i++){const s=(lanes.indexOf(l)%2)?-1:1;area(l-.6,l+.6,v,v+2.2,(a,b)=>{const q=s>0?b:2.2-b,c=Math.abs(a-.6);return(q<1.3?c<.13:c<(2.2-q)*.62)?'#8f8298':0})}
+  if(V>20)area(.35,2.0,15.9,18.9,(a,b)=>{const e=Math.min(a,1.65-a,b,3-b);return e<.1?'#d5e1e6':e<.2?'#3450a4':Math.floor(b/.3)%2?'#8f2c33':'#a63a3f'});
+  const n=Math.min(26,Math.round(U*V/34));for(let i=0;i<n;i++){const cu=2+hash(i,7)*(U-4),cv=2+hash(i,11)*(V-4),r=.18+hash(i,13)*.3;if(i%4===3){area(cu,cu+.12,cv,cv+1.5+r*4,(a,b)=>hash(b*30|0,i)>.35?'#5b4d64':0);area(cu+1.2,cu+1.32,cv,cv+1.5+r*4,(a,b)=>hash(b*30|0,i+9)>.35?'#5b4d64':0)}else area(cu-r,cu+r,cv-r,cv+r,(a,b)=>Math.hypot(a-r,b-r)<r*(.7+.3*Math.sin(Math.atan2(a-r,b-r)*3+i))?'#5b4d64':0)}}
 function buildStatic(){
   const d=dims(),c=mkc(d.W,d.H),x=c.getContext('2d'),im=x.createImageData(d.W,d.H),o=im.data,dark=isDark(),{U,V}=d,{B,w:BW,dp:RD,door:du}=G.plan,T=.24,near=new Map;
   B.forEach((b,i)=>{const p=(b.dir==='u'?RD:BW)/2+.06,q=(b.dir==='u'?BW:RD)/2+.06;for(let y=Math.floor(b.u-p);y<=b.u+p;y++)for(let z=Math.floor(b.v-q);z<=b.v+q;z++){const k=y*999+z;near.has(k)?near.get(k).push(i):near.set(k,[i])}});
-  const wall=(a,z,left)=>{ const N=left?['w2','w2d','w2l','b2','b2d']:['w1','w1d','w1l','b1','b1d'];
+  const ZL=G.plan.step||16,ZONE=[['b2','b2d'],['r1','r1d'],['n1','n1d'],['o1','o1d']],multi=U-U0>ZL+4;
+  const wall=(a,z,left)=>{ const zc=left?ZONE[Math.floor(Math.max(0,a-U0)/ZL)%4]:0;const N=left?['w2','w2d','w2l',zc[0],zc[1]]:['w1','w1d','w1l','b1','b1d'];
     if(z>WH-.12) return N[2]; if(z>WH-.34) return ((a%.45)<.12&&z>WH-.26&&z<WH-.18)?'out':N[2]; if(z>WH-.40) return N[1];
     if(left){ const q=a-du; if(q>-.12&&q<3.42&&z<2.72){ if(q<0||q>3.3||z>2.6) return 'yd'; const op=2.6*G.door; if(z<op){ if(z<.35+.25*Math.sin(q*3))return dark?'b2d':'gr'; return dark?(hash(q*60|0,z*60|0)>.985?'star':'nsky'):(z>1.5?'sky':'sky2') } return ((z-op)%.32)<.05?'drd':((z-op)%.32)>.27?'cap':'dr' } }
     if(!left&&z>2.62&&z<2.74&&(a%3)>1.0&&(a%3)<2.8&&a<V-.3) return 'lamp';
+    if(left&&multi&&a>U0){const q=(a-U0)%ZL-1.1,g=Math.floor((a-U0)/ZL)%26,i=Math.floor((1.32-q)/.26),j=Math.floor((2.4-z)/.26);if(i>=0&&i<3&&j>=0&&j<5&&LET[g%LET.length][j*3+i]==='1')return zc[1]}
     const m=a%1.2; if(z<.9){ if(z>.84)return N[2]; return m<.05?N[4]:((m>.10&&m<.17&&(z%.3)<.05)?N[1]:N[3]) }
     if(m<.05) return N[1]; if(m<.10) return N[2]; if(((m>.18&&m<.23)||(m>1.10&&m<1.16))&&(z%.32)<.05) return left?'w2l':'w1l'; if(z<1.0) return N[1]; return N[0] };
   const floor=(u,v)=>{ const iu=Math.floor(u/K),iv=Math.floor(v/K);
@@ -68,16 +80,20 @@ function buildStatic(){
     if(!k){ const s=Y/A3,u=(s-X)/2,v=(s+X)/2; if(u>=0&&u<=U&&v>=0&&v<=V) k=floor(u,v); }
     if(!k){ const v=X+U; if(v>=0&&v<=V){z=(A3*(U+v)-Y)/A8;if(z<0&&z>-.35)k=z>-.05?'fs':'out'} const u=V-X; if(!k&&u>=0&&u<=U){z=(A3*(V+u)-Y)/A8;if(z<0&&z>-.35)k=z>-.05?'fs':'out2'} }
     if(k){const q=(py*d.W+px)*4,p=PAL[k];o[q]=p[0];o[q+1]=p[1];o[q+2]=p[2];o[q+3]=255} }
-  x.putImageData(im,0,0);
-  const rows=S.set.layout==='rows',big=!rows&&B.length>5; let P=[['shelf',.42,2.0],['cabinet',.45,3.7],['peg',.02,6.3],['bench',.5,6.3],['poster',.02,8.7],['drums',.55,9.0],['cabinet',.45,10.8],['poster',.02,12.2],['tires',.75,12.4],['shelf',.42,14.6],['poster',.02,17],['cabinet',.45,18.3],['shelf',.42,20.4],['drums',.55,22],['tires',.75,23.6],['compressor',1.2,.45]];
+  x.putImageData(im,0,0); floorPaint(x,d);
+  const rows=S.set.layout==='rows',big=!rows&&B.length>5;
+  let P=[['shelf',.42,2.0],['cabinet',.45,3.7],['peg',.02,6.3],['bench',.5,6.3],['poster',.02,8.7],['drums',.55,9.0],['coffee',.45,10.6],['clock',.02,10.9],['blueprint',.02,12.6],['tires',.75,12.7],['exting',.02,13.9],['shelf',.42,15],
+    ['neon',.02,17.4],['sofa',.62,17.4],['plant',.5,18.9],['vending',.5,19.9],['arcade',.5,21.1],['poster2',.02,22.2],['washer',.5,23],['trophy',.02,24.2],['mop',.5,24.4],
+    ['flag',.02,26.4],['engine',.7,26.4],['window',.02,28.2],['welder',.5,28.2],['cabinet',.45,29.7],['crane',.8,31.2],['poster',.02,32.4],['changer',.55,33],['window',.02,34.6],['drums',.55,34.8],['shelf',.42,36.6],['compressor',1.2,.45,1]];
   if(rows)for(let b=U0,r=0;r<B.length/5;r++,b+=5.4)P.push(['wheels',r?b+1.5:6.7,.12],...(r?[['tires',b+3.6,.45],['drums',b+4.7,.5]]:[]));
-  else if(!big)BW<3||P.push(['wheels',U-1.2,.12]); else{P.push(['wheels',4,.12]);for(let u=du+5.4,i=0;u<U-1;u+=3,i++)P.push([['wheels','tires','wheels','drums'][i%4],u,i%2?.5:.12])}
+  else if(!big)BW<3||P.push(['wheels',U-1.2,.12]); else{P.push(['wheels',4,.12]);const Q=[['changer'],['window','mop'],['wheels'],['engine'],['flag','drums'],['cabinet'],['poster2','tires'],['crane'],['window','plant'],['welder'],['wheels'],['washer'],['blueprint','shelf'],['drums'],['trophy','coffee'],['plant']];
+    for(let u=du+5.2,i=0;u<U-1;u+=2.5){const z=(u-U0)%ZL;if(multi&&z<1.9&&u>ZL){u+=.4-0;P.push(['plant',u-.4+1.9-z>U?u:u-.4,.5,1]);u+=1.9-z;continue}for(const n of Q[i++%Q.length])P.push([n,u,WALLP.has(n)?.02:n==='wheels'?.12:.55,1])}}
   P=P.filter(([n,u,v])=>v<V-1&&u<U-.7&&!(v<.6&&u>du-1.1&&u<du+4.2&&n==='wheels'));
-  P.push(['jack',U-1.6+.3,V-.55]);
-  P.sort((a,b)=>a[1]+a[2]-b[1]-b[2]); for(const[n,u,v]of P){const i=IMG['prop/'+n],[sx,sy]=proj(d,u,v);x.drawImage(i,Math.round(sx-i.width/2),Math.round(sy-PROP_OY[n]))}
+  P.push(['jack',U-1.6+.3,V-.55]); G.props=P;
+  P.sort((a,b)=>a[1]+a[2]-b[1]-b[2]); for(const[n,u,v,fl]of P)drawProp(x,d,n,u,v,fl)
   G.st=c; G.d=d;
   // light map for the night theme: three hard steps, multiplied over the finished scene
-  G.lm=null; if(dark){ const l=mkc(d.W,d.H),lx=l.getContext('2d'),li=lx.createImageData(d.W,d.H),q=li.data,st=[[104,98,168],[158,140,176],[226,204,188],[255,244,222]],L=[]; B.forEach((b,i)=>{if(!((b.c??i)%2)||BW<3&&!(i%3))L.push([b.u-.2,b.v])}); if(big)for(let u=du+1.6;u<U-2;u+=7)for(let v=V-4;v>8;v-=7)L.push([u,v]);
+  G.lm=null; if(dark){ const l=mkc(d.W,d.H),lx=l.getContext('2d'),li=lx.createImageData(d.W,d.H),q=li.data,st=[[104,98,168],[158,140,176],[226,204,188],[255,244,222]],L=[]; B.forEach((b,i)=>{if(!((b.c??i)%2)||BW<3&&!(i%3))L.push([b.u-.2,b.v])}); for(const[n,u,v,fl]of G.props)if(n==='neon'||n==='arcade'||n==='vending')L.push(fl?[u,1.1]:[1.1,v]); if(big)for(let u=du+1.6;u<U-2;u+=7)for(let v=V-4;v>8;v-=7)L.push([u,v]);
     for(let py=0;py<d.H;py++)for(let px=0;px<d.W;px++){ const X=(px-d.ox)*K/A7,Y=(py-d.oy)*K,s=(Y+.45)/A3,u=(s-X)/2,v=(s+X)/2; let g=0; for(const[a,b]of L){const e=Math.hypot(u-a,(v-b)*1.05);g=Math.max(g,e<1.5?3:e<2.35?2:e<3.3?1:0)}
       if(X>=0){const z=(A3*X-Y)/A8,m=X%3; if(z>2.55&&z<2.8&&m>1&&m<2.8)g=3; else if(z>0&&z<3.2&&u<1)g=Math.max(g,Math.abs(m-1.9)<1.0+(2.6-z)*.12&&z>1.1?2:1)}
       const i=(py*d.W+px)*4;q[i]=st[g][0];q[i+1]=st[g][1];q[i+2]=st[g][2];q[i+3]=255 } lx.putImageData(li,0,0); G.lm=l }
@@ -94,14 +110,20 @@ const depth=p=>{const b=slotUV(p.slot);return b.u+b.v};
 function drawWorld(){ const d=G.d,x=G.world.getContext('2d'); x.clearRect(0,0,d.W,d.H); x.drawImage(G.st,0,0); const list=parked().sort((a,b)=>depth(a)-depth(b)),occ=new Set(list.map(p=>p.slot));
   if(G.drag&&G.drag.slot!=null) bayFill(x,d,G.drag.slot,'rgba(236,210,63,.45)'); else { if(G.hover?.bay!=null&&!occ.has(G.hover.bay)) bayFill(x,d,G.hover.bay,'rgba(255,255,255,.14)'); const s=list.find(p=>p.v.id===ui.sel); if(s) bayFill(x,d,s.slot,'rgba(236,210,63,.38)'); else if(G.hover?.id){const h=list.find(p=>p.v.id===G.hover.id);h&&bayFill(x,d,h.slot,'rgba(255,255,255,.16)')} }
   if(!S.vehicles.size){ bayFill(x,d,2,'rgba(236,210,63,.30)') }
+  for(const p of list){p.up=!(G.drag?.moved&&G.drag.id===p.v.id)&&G.arrive?.id!==p.v.id&&lifted(p.v.id)?isBike(bodyOf(p.v))?14:28:0;p.fp=footprint(p)}
+  const cat=G.props.length&&[.62,4.72];if(cat&&gfx()!=='simple')drawProp(x,d,lively()&&(G.f||0)%64<14?'cat1':'cat',...cat);
   const pos=p=>{let{u,v,dir}=slotUV(p.slot);if(G.arrive?.id===p.v.id){const o=slotUV(p.slot).in?-G.arrive.off:G.arrive.off;if(dir==='u')u+=o;else v+=o}return proj(d,u,v)};
-  for(const p of list){ if(G.drag?.moved&&G.drag.id===p.v.id)continue; const[a,b]=pos(p);x.drawImage(shadow(bodyOf(p.v),slotUV(p.slot).dir),Math.round(a)-96,Math.round(b)-56)}
+  for(const p of list){ if(G.drag?.moved&&G.drag.id===p.v.id)continue; const[a,b]=pos(p);x.drawImage(shadow(bodyOf(p.v),slotUV(p.slot).dir),Math.round(a)-96,Math.round(b)-56);if(!G.drag?.moved&&G.arrive?.id!==p.v.id)floorFx(x,p,d)}
+  const C=(G.crew||[]).map(m=>({m,at:crewIndex(m,list)})).sort((a,b)=>a.m.u+a.m.v-b.m.u-b.m.v);x.fillStyle='rgba(18,10,28,.45)';for(const{m}of C){const[a,b]=proj(d,m.u,m.v).map(Math.round);x.fillRect(a-7,b-1,14,3);x.fillRect(a-5,b-2,10,5)}
   // night light falls on room and floor; vehicles get one even tint so pools never cut across them
   if(G.lm){x.globalCompositeOperation='multiply';x.drawImage(G.lm,0,0);x.globalCompositeOperation='destination-in';x.drawImage(G.st,0,0);x.globalCompositeOperation='source-over'}
   const vl=G.vl?.width===d.W&&G.vl.height===d.H?G.vl:(G.vl=mkc(d.W,d.H)),y=vl.getContext('2d'); y.globalCompositeOperation='source-over'; y.clearRect(0,0,d.W,d.H);
-  for(const p of list){ if(G.drag?.moved&&G.drag.id===p.v.id)continue; const[a,b]=pos(p);p.px=Math.round(a)-96;p.py=Math.round(b)-94;y.drawImage(spriteOf(p),p.px,p.py)}
+  const crewAt=i=>{for(const{m,at}of C)if(at===i){const[a,b]=proj(d,m.u,m.v);y.drawImage(crewSprite(crewFrame(m),m.face,m.i),Math.round(a)-24,Math.round(b)-54)}};
+  list.forEach((p,i)=>{crewAt(i); if(G.drag?.moved&&G.drag.id===p.v.id)return; const[a,b]=pos(p),q=slotUV(p.slot),f=q.dir==='v',bk=isBike(bodyOf(p.v));p.px=Math.round(a)-96;p.py=Math.round(b)-94-p.up;
+    if(p.up){if(bk)drawProp(y,d,'table',q.u,q.v,f);else drawProp(y,d,'post_l',q.u-(f?1.42:0),q.v-(f?0:1.42),f)} y.drawImage(spriteOf(p),p.px,p.py); if(p.up&&!bk)drawProp(y,d,'post_r',q.u+(f?1.42:0),q.v+(f?0:1.42),f)}); crewAt(list.length);
   if(G.drag?.moved){const p=list.find(q=>q.v.id===G.drag.id);if(p){p.px=Math.round(G.drag.wx)-96;p.py=Math.round(G.drag.wy)-94-8;const t=G.drag.slot??p.slot;y.drawImage(shadow(bodyOf(p.v),slotUV(t).dir),p.px,p.py+46);y.drawImage(spriteOf(p,t),p.px,p.py)}}
   if(G.lm){y.globalCompositeOperation='source-atop';y.fillStyle='rgba(34,22,84,.22)';y.fillRect(0,0,d.W,d.H)} x.drawImage(vl,0,0);
+  if(!G.drag?.moved)for(const p of list)if(G.arrive?.id!==p.v.id)airFx(x,p,d); if(!G.drag?.moved)for(const p of list)if(G.arrive?.id!==p.v.id)drawSigns(x,p,d);
   G.list=list; G.dirty=false }
 /* ---------- camera ---------- */
 const cv=()=>document.getElementById('world');
@@ -115,7 +137,7 @@ function toScreen(x,y){const s=stage(),k=pxScale()/dpr();return[(x-G.cam.x)*k+s.
 function fitZoom(){const s=stage(),d=G.d;if(PHONE()){const q=dpr();return Math.max(1,Math.floor(Math.min(s.w/(d.W-40),s.h/d.H,3)*q))/q}let z=1;for(const k of[2,3,4])if(d.W*k<=s.cx*2+60&&d.H*k<=s.h+20)z=k;return z}
 function home(whole){const d=G.d,p=parked();if(PHONE()&&!whole&&p.length){let x=0,y=0;for(const q of p){const{u,v}=slotUV(q.slot),[a,b]=proj(d,u,v,.5);x+=a/p.length;y+=b/p.length}return{x,y,z:Math.max(minZ(),fitZoom())}}return{x:d.W/2,y:d.H/2,z:fitZoom()}}
 function goTo(t,ms=360){ if(REDUCED()||!ms){G.cam={...G.cam,...t};G.anim=null;return frame()} G.anim={from:{...G.cam},to:{...G.cam,...t},t0:performance.now(),ms};frame()}
-let raf=0; function frame(){if(!raf)raf=requestAnimationFrame(tick)}
+let raf=0; function frame(){if(raf)G.quiet=false;if(!raf)raf=requestAnimationFrame(tick)}
 function tick(now){ raf=0; if(!G.st)return; let more=false;
   if(G.anim){const a=G.anim,t=Math.min(1,(now-a.t0)/a.ms),e=1-(1-t)**3;for(const k of['x','y','z'])G.cam[k]=a.from[k]+(a.to[k]-a.from[k])*e;if(t<1)more=true;else{G.cam={...a.to};G.anim=null}}
   if(G.arrive){const a=G.arrive,t=Math.min(1,(now-a.t0)/a.ms);a.off=6*(1-t)**3;const dl=t<.35?t/.35:t>.8?(1-t)/.2:1,q=Math.round(dl*8)/8;if(q!==G.door){G.door=q;buildStatic()}G.dirty=true;if(t<1)more=true;else{G.arrive=null;if(G.door){G.door=0;buildStatic()}}}
@@ -123,11 +145,11 @@ function tick(now){ raf=0; if(!G.st)return; let more=false;
   const c=cv(),s=stage(),r=dpr(),W=Math.round(s.w*r),H=Math.round(s.h*r); if(c.width!==W||c.height!==H){c.width=W;c.height=H}
   const x=c.getContext('2d'),k=pxScale(); x.imageSmoothingEnabled=false; x.clearRect(0,0,W,H);
   x.drawImage(G.world,Math.round(s.cx*r-G.cam.x*k),Math.round(s.cy*r-G.cam.y*k),Math.round(G.d.W*k),Math.round(G.d.H*k));
-  placeLabels(); if(more)frame() }
-function redraw(){G.dirty=true;frame()}
+  if(!G.quiet||more)placeLabels();G.quiet=false; if(more)frame() }
+function redraw(){G.dirty=true;G.quiet=false;frame()}
 function rebuild(refit){ const n=parked(),need=Math.max(COLS,n.length,...n.map(p=>p.slot+1)),old=G.d,was=G.plan?.n,room=curRoom(),style=styleNow(),bike=n.length>0&&n.every(p=>isBike(bodyOf(p.v))),same=G.key===room+'|'+style+'|'+bike;
   G.plan=plan(need,bike,style); G.key=room+'|'+style+'|'+bike; const grew=same&&!!old&&G.plan.n!==was; buildStatic();
-  if(refit||!old||!same) G.cam=home(); else if(grew){G.cam.x+=G.d.ox-old.ox;G.cam.y+=G.d.oy-old.oy;if(!ui.sel)goTo(home())} frame(); return grew&&G.plan.n>was }
+  if(refit||!old||!same) G.cam=home(); else if(grew){G.cam.x+=G.d.ox-old.ox;G.cam.y+=G.d.oy-old.oy;if(!ui.sel)goTo(home())} syncCrew(); frame(); return grew&&G.plan.n>was }
 function focusOn(id){const p=parked().find(q=>q.v.id===id);if(!p)return;const{u,v}=slotUV(p.slot),[x,y]=proj(G.d,u,v,.5);goTo({x,y,z:PHONE()?Math.max(2,snapZ(G.cam.z)):Math.max(3,Math.round(G.cam.z))})}
 function zoomBy(n,at){const c0=G.anim?G.anim.to.z:G.cam.z,z=n<0&&c0<=1?fitZoom()<1?fitZoom():1:Math.max(1,Math.min(5,(c0<1?0:Math.round(c0))+n));if(z===G.cam.z)return;const s=stage(),b=G.anim?{...G.anim.to}:G.cam;let x=b.x,y=b.y;if(at){const[wx,wy]=toWorld(...at);x=wx-(at[0]-s.cx)/z;y=wy-(at[1]-s.cy)/z}goTo({x,y,z},180)}
 function hit(cx,cy){if(PHONE()){const r=cv().getBoundingClientRect();for(const l of document.querySelectorAll('.lab')){const q=l.getBoundingClientRect();if(cx+r.left>=q.left&&cx+r.left<=q.right&&cy+r.top>=q.top-6&&cy+r.top<=q.bottom+6)return{id:l.dataset.id}}}
