@@ -41,7 +41,9 @@ const signImg=k=>`<img class="pix" src="${sign(k).src||=sign(k).toDataURL()}" al
 const CREW_C=['#3f7fc4','#c8553d','#4f9a48','#d9a520','#7a5cc0','#2f9c95','#c25a92','#5c6b78','#a8763e','#3a56a8','#8aa63a','#b03a48'],SKIN=['6e3b2a96563cc07a54dc9c72f0bd94','4a281c6b3d2a8c553ba87050c49070','8a5644b57d62dba283f0c4a5ffe2cc'].map(s=>s.match(/.{6}/g).map(h=>rgb('#'+h))),MAXCREW=12,CELL=.3;
 const gfx=()=>S.set.gfx||'full', lively=()=>gfx()==='full'&&!REDUCED();
 function crewSize(){const P=G.plan,seen=new Set;if(G.crewN?.[0]===G.key+P.n)return G.crewN[1];for(let n=1;n<=P.n;n++){const q=plan(n,P.w<2.5,styleNow()).n;if(q<=P.n)seen.add(q)}G.crewN=[G.key+P.n,Math.min(MAXCREW,seen.size)];return G.crewN[1]}
-function crewSprite(pose,face,i){const k='crew|'+pose+face+i;if(SPR[k])return SPR[k];const o=sprite('crew_'+pose,face,CREW_C[i%CREW_C.length]),c=mkc(o.width,o.height),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(o,0,0);const n=[0,2,1][i%3];if(n){const d=x.getImageData(0,0,c.width,c.height),a=d.data;for(let q=0;q<a.length;q+=4)for(let s=0;s<5;s++){const f=SKIN[0][s];if(a[q]===f[0]&&a[q+1]===f[1]&&a[q+2]===f[2]){[a[q],a[q+1],a[q+2]]=SKIN[n][s];break}}x.putImageData(d,0,0)}return SPR[k]=c}
+/* three characters: a round one with a beard, one with a ponytail, a tall one with glasses */
+const crewArt=(pose,i)=>'crew_'+'abc'[i%3]+pose;
+function crewSprite(pose,face,i){const k='crew|'+pose+face+i;if(SPR[k])return SPR[k];const o=sprite(crewArt(pose,i),face,CREW_C[i%CREW_C.length]),c=mkc(o.width,o.height),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(o,0,0);const n=[2,0,1][(i+(i/3|0))%3];if(n){const d=x.getImageData(0,0,c.width,c.height),a=d.data;for(let q=0;q<a.length;q+=4)for(let s=0;s<5;s++){const f=SKIN[0][s];if(a[q]===f[0]&&a[q+1]===f[1]&&a[q+2]===f[2]){[a[q],a[q+1],a[q+2]]=SKIN[n][s];break}}x.putImageData(d,0,0)}return SPR[k]=c}
 const faceTo=(du,dv)=>Math.abs(du)>=Math.abs(dv)?du>0?'iso':'rearF':dv>0?'isoF':'rear';
 const footprint=p=>{const b=slotUV(p.slot),bk=isBike(bodyOf(p.v)),L=bk?1.05:2.25,W=bk?.35:.95;return b.dir==='u'?[b.u-L,b.u+L,b.v-W,b.v+W]:[b.u-W,b.u+W,b.v-L,b.v+L]};
 function crewGrid(){const{U,V}=G.plan,nu=Math.ceil(U/CELL),nv=Math.ceil(V/CELL),b=new Uint8Array(nu*nv),L=parked(),box=(a,c,d,e)=>{for(let i=Math.max(0,Math.floor(a/CELL));i<=Math.min(nu-1,Math.floor(c/CELL));i++)for(let j=Math.max(0,Math.floor(d/CELL));j<=Math.min(nv-1,Math.floor(e/CELL));j++)b[i*nv+j]=1};
@@ -52,17 +54,20 @@ function route(a,z){const{nu,nv,b}=G.grid,id=(u,v)=>Math.floor(u/CELL)*nv+Math.f
   for(let q=0;q<Q.length&&D[s]<0;q++)for(const n of N){const m=Q[q]+n;if(m>=0&&m<b.length&&!b[m]&&D[m]<0&&(Math.abs(n)>1||Math.floor(m/nv)===Math.floor(Q[q]/nv))){D[m]=D[Q[q]]+1;Q.push(m)}}
   if(D[s]<0)return null;const out=[];let c=s,l=0;while(c!==t){const n=[l,...N].find(n=>n&&D[c+n]===D[c]-1&&(Math.abs(n)>1||Math.floor((c+n)/nv)===Math.floor(c/nv)));if(!n)return null;c+=n;l=n;out.push([(Math.floor(c/nv)+.5)*CELL,(c%nv+.5)*CELL])}return out}
 /* places to work: [name, where to stand, which way to look, poses, carry something there] */
-const STATION={bench:['work'],cabinet:['work','note'],shelf:['note'],coffee:['mug'],vending:['mug'],engine:['work'],changer:['work'],washer:['work'],welder:['note'],sofa:['mug'],arcade:['work']};
+const STATION={bench:['work','bang'],cabinet:['work','note'],shelf:['note'],coffee:['mug'],vending:['mug'],engine:['work'],changer:['work'],washer:['work'],welder:['note'],sofa:['mug','dance'],arcade:['work','dance'],plant:['dance']};
 function carJobs(p){const b=slotUV(p.slot),f=footprint(p),lf=lifted(p.v.id),cu=(f[0]+f[1])/2,cv=(f[2]+f[3])/2,m=.42,w=b.dir==='u'?.55:.2;
-  return[[f[1]+m,cv+.1],[cu+(b.dir==='u'?1.3:0),f[3]+m],[cu-(b.dir==='u'?1.3:0),f[3]+m],[f[0]-m,cv],[cu,f[2]-m]].filter(q=>G.grid.free(...q)).map(at=>({id:p.v.id,at,look:Math.abs(at[0]-cu)/(f[1]-f[0])>Math.abs(at[1]-cv)/(f[3]-f[2])?[cu-at[0],0]:[0,cv-at[1]],pose:lf?['up']:['kneel','note'],lift:lf}))}
+  return[[f[1]+m,cv+.1],[cu+(b.dir==='u'?1.3:0),f[3]+m],[cu-(b.dir==='u'?1.3:0),f[3]+m],[f[0]-m,cv],[cu,f[2]-m]].filter(q=>G.grid.free(...q)).map(at=>({id:p.v.id,at,look:Math.abs(at[0]-cu)/(f[1]-f[0])>Math.abs(at[1]-cv)/(f[3]-f[2])?[cu-at[0],0]:[0,cv-at[1]],pose:lf?['up']:['kneel','note'],lift:lf})).map(j=>!lf&&!isBike(bodyOf(p.v))&&j.look[0]+j.look[1]<0?{...j,pose:['under','under','kneel','note']}:!lf&&probs(p.v.id).some(q=>q.k==='body'||q.k==='noise')?{...j,pose:['bang','note']}:j)}
 function pickJob(m){const L=parked(),busy=new Set(G.crew.filter(c=>c!==m).map(c=>c.job?.id)),ok=l=>l.filter(j=>!busy.has(j.id)&&j.id!==m.job?.id),any=l=>l[Math.floor(Math.random()*l.length)],car=ok(L.map(p=>({id:p.v.id,p})));
   const up=car.filter(c=>lifted(c.id)),bad=car.filter(c=>probs(c.id).length),r=Math.random();let c=up.length&&r<.6?any(up):bad.length&&r<.75?any(bad):r<.45&&car.length?any(car):null;
   if(c){const j=carJobs(c.p);if(j.length)return j[lifted(c.id)||Math.random()<.6?0:Math.floor(Math.random()*j.length)]}
   const st=ok(G.props.filter(q=>STATION[q[0]]).map(([n,u,v,fl])=>({id:n+u+v,at:fl?[u,1.35]:[1.35,v],look:fl?[0,-1]:[-1,0],pose:STATION[n],carry:n==='shelf'||n==='cabinet'})).filter(q=>G.grid.free(...q.at)));return any(st)||null}
 function startJob(m,now){const j=pickJob(m);if(!j){m.until=now+2500;m.pose='stand';return}const path=route([m.u,m.v],j.at);if(!path){m.until=now+1500;m.pose='stand';return}m.carry=!!m.job?.carry&&!j.carry;m.job=j;m.path=path;m.pose=m.carry?'carry':'walk'}
-const atJob=(m,now)=>{m.path=null;m.face=faceTo(...m.job.look);m.pose=m.job.pose[Math.floor(Math.random()*m.job.pose.length)];m.until=now+5000+Math.random()*7000};
+const atJob=(m,now)=>{m.path=null;m.face=faceTo(...m.job.look);m.pose=m.job.pose[Math.floor(Math.random()*m.job.pose.length)];m.until=now+5000+Math.random()*7000;m.emo=probs(m.job.id).length?'!':'';m.t0=m.f};
+/* everyone jumps when a repair is finished, and a tapped mechanic waves */
+function act(m,pose,ms){m.path=null;m.job=null;m.carry=false;m.pose=pose;m.face=['iso','isoF'][m.i%2];m.emo=pose==='wave'?'hi':'star';m.t0=m.f;m.until=performance.now()+ms}
+function poke(x,y){if(!lively())return false;const d=G.d,c=(G.crew||[]).map(m=>[m,...proj(d,m.u,m.v)]).filter(([,a,b])=>Math.abs(x-a)<11&&y>b-46&&y<b+5).sort((a,b)=>b[2]-a[2])[0];if(!c)return false;act(c[0],'wave',2200);snd('hi');return true}
 /* called after every rebuild and every saved change: the right number of people, nobody inside a car */
-function syncCrew(){if(!G.plan)return;crewGrid();const n=gfx()==='simple'?0:crewSize(),C=G.crew||=[],now=performance.now(),R=curRoom();if(G.crewRoom!==R){C.length=0;G.crewRoom=R}C.length=Math.min(C.length,n);const ck=[...attention.lift||[]].join()+'|'+[...(attention.probs||new Map).keys()].join(),calmKey=ck!==G.crewKey;G.crewKey=ck;
+function syncCrew(){if(!G.plan)return;crewGrid();const n=gfx()==='simple'?0:crewSize(),C=G.crew||=[],now=performance.now(),R=curRoom();if(G.crewRoom!==R){C.length=0;G.crewRoom=R}C.length=Math.min(C.length,n);const down=[...G.liftWas||[]].filter(id=>!lifted(id)&&G.crewWas===R&&parked().some(p=>p.v.id===id)&&evOf(id).some(e=>e.type==='repair'&&e.data.status==='done'));G.liftWas=new Set(attention.lift);G.crewWas=R;if(down.length&&lively())G.cheer=true;for(const m of C)if(m.pose==='under'){const p=parked().find(p=>p.v.id===m.job?.id);if(!p||lifted(p.v.id)||!carJobs(p).some(j=>j.at[0]===m.u&&j.at[1]===m.v)){m.pose='stand';m.until=now}}const ck=[...attention.lift||[]].join()+'|'+[...(attention.probs||new Map).keys()].join(),calmKey=ck!==G.crewKey;G.crewKey=ck;
   for(let i=0;i<n;i++){const isNew=!C[i],m=C[i]||(C[i]={i,u:0,v:0,face:'iso',pose:'stand',f:0,until:0});
     if(isNew||!lively()&&(m.path||calmKey)||!G.grid.free(m.u,m.v)||(m.job?.p&&!S.vehicles.has(m.job.id))){m.job=null;m.path=null;let j=null;for(let k=0;k<6&&!j;k++)j=pickJob(m);if(j){[m.u,m.v]=j.at;m.job=j;atJob(m,now);m.until=now+1500+i*900}else{const q=freeSpot(i);m.u=q[0];m.v=q[1];m.pose='stand';m.until=now+2000}}
     else if(m.path){const z=route([m.u,m.v],m.job.at);if(z)m.path=z;else{m.path=null;m.pose='stand';m.until=now+800}}} crewLoop()}
@@ -71,10 +76,21 @@ const crewOn=()=>lively()&&ui.view==='garage'&&!document.hidden&&!document.query
 /* Paces itself: a frame may use about a tenth of the time, so a slow phone gets fewer frames instead of a warm battery. */
 let crewT=0,crewMs=8,crewLast=0;const crewGap=()=>Math.max(100,Math.min(450,crewMs*9));
 function crewLoop(){if(crewT||!crewOn())return;crewT=setTimeout(()=>{crewT=0;if(!crewOn())return;const now=performance.now(),dt=Math.min(500,now-crewLast);crewLast=now;crewStep(now,dt);G.dirty=true;if(!raf)G.quiet=true;requestAnimationFrame(()=>{const a=performance.now();setTimeout(()=>{crewMs=crewMs*.8+(performance.now()-a)*.2;crewLoop()})});frame()},crewGap())}
-function crewStep(now,dt=100){G.f=(G.f||0)+1;for(const m of G.crew||[]){m.f++;
+function crewStep(now,dt=100){G.f=(G.f||0)+1;if(G.cheer){G.cheer=false;for(const m of G.crew||[])act(m,'cheer',2800)}for(const m of G.crew||[]){m.f++;
   if(m.path){let left=dt/1000;while(left>0&&m.path.length){const[u,v]=m.path[0],du=u-m.u,dv=v-m.v,d=Math.abs(du)+Math.abs(dv);if(d<=left){m.u=u;m.v=v;left-=d;m.path.shift();if(d>.001)m.face=faceTo(du,dv)}else{if(Math.abs(du)>.001){const s=Math.min(left,Math.abs(du));m.u+=Math.sign(du)*s;left-=s;m.face=faceTo(du,0)}else{m.v+=Math.sign(dv)*left;left=0;m.face=faceTo(0,dv)}}}if(!m.path.length)atJob(m,now)}
   else if(now>m.until)startJob(m,now)}}
-const crewFrame=m=>m.path?m.pose+[0,1,2,3][(m.f>>1)%4]:m.pose+(m.pose==='mug'?(m.f%28>20?1:0):m.pose==='stand'?(m.f%20>9?1:0):(m.f>>2)%2);
+const crewFrame=m=>m.path?m.pose+[0,1,2,3][(m.f>>1)%4]:m.pose+(m.pose==='mug'?(m.f%28>20?1:0):m.pose==='stand'?(m.f%16>12?1:0):m.pose==='bang'?(m.f%8>4?1:0):m.pose==='cheer'?((m.f+m.i)>>1)%2:(m.f>>2)%2);
+/* little cartoon marks over a mechanic's head: 5 to 9 pixels wide */
+const EMO={'!':['.yy.','yyyy','yyyy','yyyy','.yy.','....','.yy.','.yy.'],'?':['.www.','ww.ww','...ww','..ww.','..w..','.....','..w..'],hi:['w.w.w','w.w..','www.w','w.w.w','w.w.w'],note:['..www','..w.w','..w.w','www.w','ww.ww','...ww'],star:['...y...','...y...','yyyyyyy','.yyyyy.','..yyy..','.yy.yy.','.y...y.'],pow:['y..y..y','.y.y.y.','..www..','yywwwyy','..www..','.y.y.y.','y..y..y'],drop:['..b.','.bb.','bbbb','bbbb','.bb.']};
+function drawEmo(x,m,d){if(!lively())return;const t=m.f-(m.t0||0),[a,b]=proj(d,m.u,m.v);let k='',dx=0,dy=m.i%3===2?-49:-44;
+  if(m.path){if(m.carry&&m.f%30<8){k='drop';dx=9;dy=-42+(m.f%30>>1)}}
+  else if(m.emo&&t<16){k=m.emo;dy-=Math.round(Math.abs(Math.sin(t/3))*4)+(m.pose==='cheer'?7:0);if(m.pose==='under')dy=-30}
+  else if(m.pose==='bang'){if(m.f%8>4){k='pow';const s=m.face==='isoF'||m.face==='rear'?1:-1;dx=s*18;dy=m.face.startsWith('iso')?-18:-30}}
+  else if(m.pose==='dance'||m.pose==='mug'&&m.f%28<20){k='note';dx=Math.round(Math.sin(m.f/4)*3)+(m.i%2?9:-9);dy-=(m.f%20)>>2}
+  else if(m.pose==='note'&&m.f%50<18)k='?';
+  else if((m.pose==='up'||m.pose==='under')&&m.f%36<9){k='drop';dx=11;dy=(m.pose==='under'?-26:-44)+(m.f%36>>1)}
+  if(!k)return;const s=EMO[k],w=s[0].length,X=Math.round(a+dx-w/2),Y=Math.max(1,Math.round(b+dy-s.length/2)),C={w:'#fff',y:'#ffd84a',b:'#8fd4f5'};
+  x.fillStyle='#17121f';s.forEach((r,j)=>[...r].forEach((p,i)=>p!=='.'&&x.fillRect(X+i-1,Y+j-1,3,3)));s.forEach((r,j)=>[...r].forEach((p,i)=>{if(p!=='.'){x.fillStyle=C[p];x.fillRect(X+i,Y+j,1,1)}}))}
 /* where a mechanic goes in the back-to-front order of the vehicles */
 function crewIndex(m,L){let at=0;L.forEach((p,i)=>{const f=p.fp;if((m.u>=f[1]-.02&&m.v>f[2]-.9)||(m.v>=f[3]-.02&&m.u>f[0]-.9))at=i+1});return at}
 /* ---------- effects ---------- */

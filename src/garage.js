@@ -123,7 +123,7 @@ function drawWorld(){ const d=G.d,x=G.world.getContext('2d'); x.clearRect(0,0,d.
     if(p.up){if(bk)drawProp(y,d,'table',q.u,q.v,f);else drawProp(y,d,'post_l',q.u-(f?1.42:0),q.v-(f?0:1.42),f)} y.drawImage(spriteOf(p),p.px,p.py); if(p.up&&!bk)drawProp(y,d,'post_r',q.u+(f?1.42:0),q.v+(f?0:1.42),f)}); crewAt(list.length);
   if(G.drag?.moved){const p=list.find(q=>q.v.id===G.drag.id);if(p){p.px=Math.round(G.drag.wx)-96;p.py=Math.round(G.drag.wy)-94-8;const t=G.drag.slot??p.slot;y.drawImage(shadow(bodyOf(p.v),slotUV(t).dir),p.px,p.py+46);y.drawImage(spriteOf(p,t),p.px,p.py)}}
   if(G.lm){y.globalCompositeOperation='source-atop';y.fillStyle='rgba(34,22,84,.22)';y.fillRect(0,0,d.W,d.H)} x.drawImage(vl,0,0);
-  if(!G.drag?.moved)for(const p of list)if(G.arrive?.id!==p.v.id)airFx(x,p,d); if(!G.drag?.moved)for(const p of list)if(G.arrive?.id!==p.v.id)drawSigns(x,p,d);
+  if(!G.drag?.moved)for(const p of list)if(G.arrive?.id!==p.v.id)airFx(x,p,d); if(!G.drag?.moved)for(const{m}of C)drawEmo(x,m,d); if(!G.drag?.moved)for(const p of list)if(G.arrive?.id!==p.v.id)drawSigns(x,p,d);
   G.list=list; G.dirty=false }
 /* ---------- camera ---------- */
 const cv=()=>document.getElementById('world');
@@ -169,7 +169,7 @@ function bindStage(){const c=cv();let d=null,wheel=0,pinch=null;const P=new Map;
     if(!d){const h=hit(...p);if(JSON.stringify(h)!==JSON.stringify(G.hover)){G.hover=h;c.style.cursor=h?'pointer':'grab';c.title=h?.bay!=null&&!parked().some(q=>q.slot===h.bay)?'Empty bay '+(h.bay+1)+': click to add a vehicle':'';redraw()}return}
     const dx=p[0]-d.p[0],dy=p[1]-d.p[1];if(!d.moved&&Math.hypot(dx,dy)<6)return;d.moved=true;clearTimeout(d.hold);
     if(d.h?.id&&(d.mouse||d.lift)){const[wx,wy]=toWorld(...p);G.drag={id:d.h.id,moved:true,wx,wy,slot:bayAt(wx,wy)};c.style.cursor='grabbing';redraw()}else{const k=pxScale()/dpr();G.cam.x=d.cam.x-dx/k;G.cam.y=d.cam.y-dy/k;clampCam();c.style.cursor='grabbing';frame()}});
-  const end=e=>{P.delete(e.pointerId);if(pinch){if(!P.size){pinch=null;goTo({z:snapZ(G.cam.z)},120)}return}if(!d)return;clearTimeout(d.hold);const q=d,g=G.drag;d=null;G.drag=null;c.style.cursor='grab';if(g){if(e.type==='pointerup'&&g.slot!=null)moveTo(g.id,g.slot);redraw()}else if(!q.moved&&e.type==='pointerup'){if(q.h?.id)selectVehicle(q.h.id);else if(q.h?.bay!=null&&!parked().some(p=>p.slot===q.h.bay)&&!ui.sel)openAdd(q.h.bay);else closePanel()}};
+  const end=e=>{P.delete(e.pointerId);if(pinch){if(!P.size){pinch=null;goTo({z:snapZ(G.cam.z)},120)}return}if(!d)return;clearTimeout(d.hold);const q=d,g=G.drag;d=null;G.drag=null;c.style.cursor='grab';if(g){if(e.type==='pointerup'&&g.slot!=null)moveTo(g.id,g.slot);redraw()}else if(!q.moved&&e.type==='pointerup'){if(q.h?.id)selectVehicle(q.h.id);else if(!ui.sel&&poke(...toWorld(...q.p)));else if(q.h?.bay!=null&&!parked().some(p=>p.slot===q.h.bay)&&!ui.sel)openAdd(q.h.bay);else closePanel()}};
   c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);c.addEventListener('pointerleave',()=>{if(!d&&G.hover){G.hover=null;redraw()}});
   c.addEventListener('wheel',e=>{e.preventDefault();wheel+=e.deltaY;if(Math.abs(wheel)>=60){zoomBy(wheel<0?1:-1,pt(e));wheel=0}},{passive:false});
   c.addEventListener('keydown',e=>{const m={ArrowLeft:[-30,0],ArrowRight:[30,0],ArrowUp:[0,-30],ArrowDown:[0,30]}[e.key];if(m){e.preventDefault();G.cam.x+=m[0];G.cam.y+=m[1];frame()}else if(e.key==='+'||e.key==='=')zoomBy(1);else if(e.key==='-')zoomBy(-1);else if(e.key==='0')goTo(home())});
