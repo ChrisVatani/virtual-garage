@@ -21,16 +21,17 @@ const DG=['111101101101111','010110010010111','111001111100111','111001111001111
 const G={cam:{x:0,y:0,z:2},anim:null,rows:1,door:0,doorT:0,hover:null,drag:null,arrive:null,view:null,dirty:true};
 /* Where the bays are. 'face' is the standard. 'walls': noses out along the back wall and the left wall, a driving lane between, islands of four once both walls are full.
    Bays are only ever added at the end of the list, so a parked vehicle keeps its place when the room grows. 'rows': the tight block of rows.
-   'face': rows in pairs, noses to a shared lane, so the next pair stands back to back with the last. 'back': free-standing pairs, tails together, a lane all round.
+   'face': one row of five first, then the row facing it, then longer rows and more pairs, noses to a shared lane, so the next pair stands back to back with the last. 'back': free-standing pairs, tails together, a lane all round.
    'court': four sides, all noses to the middle (up to 32 bays; more use 'face'). Its bays spread out as it grows; the other formats never move a bay. */
 const STYLES={walls:'Along the walls',face:'Face to face',back:'Back to back',court:'Courtyard',rows:'Tight rows'};
 function plan(need,bike,style){
   const w=bike?1.9:3,dp=bike?3.4:5.4,B=[],back=n=>{for(let i=B.filter(b=>b.wall==='b').length;i<n;i++)B.push({u:U0+dp/2,v:V0+i*w+w/2,dir:'u',wall:'b'})};
   if(style==='rows'){const n=need<=5?1:need<=10?2:need<=20?4:need<=40?8:Math.ceil(need/10)*2;for(let i=0;i<n*COLS;i++)B.push({u:U0+Math.floor(i/COLS)*5.4+2.7,v:V0+(i%COLS)*3+1.5,dir:'u'});return{B,w:3,dp:5.4,U:U0+n*5.4+1,V:V0+COLS*3+.8,door:1.9,n:B.length}}
   if(style==='court'&&need<=32){const n=Math.max(2,Math.ceil(need/4)),s=U0+dp+.6,e=s+n*w+.6+dp/2,at=i=>s+(i+.5)*w; for(let i=0;i<n;i++)B.push({u:U0+dp/2,v:at(i),dir:'u'},{u:e,v:at(i),dir:'u',in:1},{u:at(i),v:1.5+dp/2,dir:'v'},{u:at(i),v:e,dir:'v',in:1}); return{B,w,dp,U:e+dp/2+1,V:e+dp/2+1,door:2.6,n:B.length} }
-  if(style==='face'||style==='back'||style==='court'){ const bk=style==='back',lane=bike?4:6,v0=V0+(bk?1.2:0),u0=bk?bike?4.6:5.6:U0,step=2*dp+lane+.3,N=16; let n=Math.max(8,need+need%2); if(n>N&&n%N&&n%N<8)n+=8-n%N;
-    for(let i=0;i<n;i++){const k=Math.floor(i/N),c=Math.floor(i%N/2),far=i%2,v=v0+(c+.5)*w,a=u0+k*step; B.push(bk?{u:a+(far?.5:1.5)*dp+(far?0:.3),v,dir:'u',in:far}:{u:a+(far?1.5*dp+lane:.5*dp),v,dir:'u',in:far})}
-    return{B,w,dp,U:Math.max(...B.map(b=>b.u))+dp/2+(bk?bike?2.6:3.6:1),V:v0+Math.min(n,N)/2*w+(bk?2:.8),door:bk?2.1:U0+dp+(lane-3.3)/2,n,pair:1} }
+  if(style==='face'&&need<=5)style='walls'; // one row, one way
+  if(style==='face'||style==='back'||style==='court'){ const bk=style==='back',lane=bike?4:6,v0=V0+(bk?1.2:0),u0=bk?bike?4.6:5.6:U0,step=2*dp+lane+.3,N=16; let n=Math.max(8,need+need%2); if(n>N&&n%N&&n%N<8)n+=8-n%N; if(!bk)n=n<=10?10:n<=N?n:Math.ceil(n/8)*8;
+    for(let i=0;i<n;i++){const k=Math.floor(i/N),j=i%N,[c,far]=bk||!k&&j>9?[j>>1,j%2]:k?[j%8,j>>3]:[j%5,j<5?0:1],v=v0+(c+.5)*w,a=u0+k*step; B.push(bk?{u:a+(far?.5:1.5)*dp+(far?0:.3),v,c,dir:'u',in:far}:{u:a+(far?1.5*dp+lane:.5*dp),v,c,dir:'u',in:far})}
+    return{B,w,dp,U:Math.max(...B.map(b=>b.u))+dp/2+(bk?bike?2.6:3.6:1),V:v0+Math.max(...B.map(b=>b.c+1))*w+(bk?2:.8),door:bk?2.1:U0+dp+(lane-3.3)/2,n} }
   back(5); if(need<=5)return{B,w,dp,U:U0+dp+1,V:V0+5*w+.8,door:1.9,n:5};
   const door=U0+dp+.5,l0=door+3.6; let ln=0,k=0; const left=n=>{while(ln<n)B.push({u:l0+ln++*w+w/2,v:1.5+dp/2,dir:'v',wall:'l'})};
   left(3); for(let b=6;b<9&&B.length<need;b++){back(b);left(b-2)}
@@ -76,7 +77,7 @@ function buildStatic(){
   P.sort((a,b)=>a[1]+a[2]-b[1]-b[2]); for(const[n,u,v]of P){const i=IMG['prop/'+n],[sx,sy]=proj(d,u,v);x.drawImage(i,Math.round(sx-i.width/2),Math.round(sy-PROP_OY[n]))}
   G.st=c; G.d=d;
   // light map for the night theme: three hard steps, multiplied over the finished scene
-  G.lm=null; if(dark){ const l=mkc(d.W,d.H),lx=l.getContext('2d'),li=lx.createImageData(d.W,d.H),q=li.data,st=[[104,98,168],[158,140,176],[226,204,188],[255,244,222]],L=[]; B.forEach((b,i)=>{if(!((G.plan.pair?i>>1:i)%2)||BW<3&&!(i%3))L.push([b.u-.2,b.v])}); if(big)for(let u=du+1.6;u<U-2;u+=7)for(let v=V-4;v>8;v-=7)L.push([u,v]);
+  G.lm=null; if(dark){ const l=mkc(d.W,d.H),lx=l.getContext('2d'),li=lx.createImageData(d.W,d.H),q=li.data,st=[[104,98,168],[158,140,176],[226,204,188],[255,244,222]],L=[]; B.forEach((b,i)=>{if(!((b.c??i)%2)||BW<3&&!(i%3))L.push([b.u-.2,b.v])}); if(big)for(let u=du+1.6;u<U-2;u+=7)for(let v=V-4;v>8;v-=7)L.push([u,v]);
     for(let py=0;py<d.H;py++)for(let px=0;px<d.W;px++){ const X=(px-d.ox)*K/A7,Y=(py-d.oy)*K,s=(Y+.45)/A3,u=(s-X)/2,v=(s+X)/2; let g=0; for(const[a,b]of L){const e=Math.hypot(u-a,(v-b)*1.05);g=Math.max(g,e<1.5?3:e<2.35?2:e<3.3?1:0)}
       if(X>=0){const z=(A3*X-Y)/A8,m=X%3; if(z>2.55&&z<2.8&&m>1&&m<2.8)g=3; else if(z>0&&z<3.2&&u<1)g=Math.max(g,Math.abs(m-1.9)<1.0+(2.6-z)*.12&&z>1.1?2:1)}
       const i=(py*d.W+px)*4;q[i]=st[g][0];q[i+1]=st[g][1];q[i+2]=st[g][2];q[i+3]=255 } lx.putImageData(li,0,0); G.lm=l }
