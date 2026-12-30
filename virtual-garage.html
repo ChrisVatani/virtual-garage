@@ -66,6 +66,8 @@ dialog:not(#dConfirm){width:100vw!important;max-width:100vw;height:100dvh!import
 #rooms{position:absolute;left:18px;top:14px;right:18px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}#rooms[hidden],#rooms.focusv{display:none}#rooms button{pointer-events:auto;position:relative;flex:none;white-space:nowrap}#rooms small{color:var(--mut);font-size:14px}#rooms i{position:absolute;right:-4px;top:-4px;width:12px;height:12px;border-radius:50%;background:#b3202d;border:2px solid var(--p)}#rooms svg{width:20px;height:20px}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .rml{display:grid;gap:8px}.rml li{display:flex;gap:10px;align-items:center}.rml input{flex:1;min-width:0}.rml span{flex:none;color:var(--mut);font-size:15px;min-width:76px}.wrapr{flex-wrap:wrap}#dRooms h3{margin-top:6px}.fmt{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}.fmt button{display:grid;gap:4px;justify-items:center;align-content:end;padding:8px 6px;font-size:15px}.fmt svg{width:100%;height:62px;stroke:none}.fmt .r{fill:var(--ln)}.fmt .c{fill:var(--p)}.fmt .n{fill:var(--pri)}
 @media(max-width:999px){#rooms{left:0;right:0;top:0;padding:10px;flex-wrap:nowrap;overflow-x:auto;pointer-events:auto;scrollbar-width:none}#rooms button{min-height:42px}}
+
+@media(pointer:coarse){#pStatus,summary,#hq,.hq{min-height:44px}summary{display:list-item;padding:11px 0}.chk{min-height:44px}}
 </style></head><body>
 <header id="top"><div class="logo">VIRTUAL<br>GARAGE</div><nav aria-label="Main"><button data-act="nav" data-v="garage" aria-current="page">Garage</button><button data-act="nav" data-v="dash">Dashboard<i id="navA" hidden></i></button><button data-act="nav" data-v="set">Settings<i id="bk" class="bk" title="Changes since your last backup" hidden></i></button></nav>
 <div class="sbox"><input id="q" type="search" placeholder="Search vehicles and records  ( / )" aria-label="Search vehicles and records" autocomplete="off"><div id="results" hidden></div></div><span class="sp"></span><span id="count"></span><button class="ico" id="theme" data-act="theme"></button><button id="logb" data-act="log">Log<span class="wide">activity</span></button><button class="add" data-act="add" aria-label="Add vehicle">Add<span class="wide">vehicle</span></button></header>
@@ -445,8 +447,13 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const REDUCED=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const isDark=()=>S.set.theme==='dark'||(S.set.theme==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);
 const openDB=()=>new Promise((ok,no)=>{const r=indexedDB.open(APP,SCHEMA);r.onupgradeneeded=()=>STORES.forEach(s=>r.result.objectStoreNames.contains(s)||r.result.createObjectStore(s,{keyPath:'id'}));r.onsuccess=()=>{r.result.onversionchange=()=>r.result.close();ok(r.result)};r.onerror=()=>no(r.error);r.onblocked=()=>no(Error('Another tab is holding an older version open.'))});
-const tx=(stores,fn)=>new Promise((ok,no)=>{const t=db.transaction(stores,'readwrite',{durability:'strict'});t.oncomplete=()=>ok();t.onabort=()=>no(t.error||Error('Save was cancelled'));t.onerror=()=>{};fn(t)});
+/* other open tabs or windows re-read after every save here */
+const chan='BroadcastChannel'in window?new BroadcastChannel(APP):null;
+const tx=(stores,fn)=>new Promise((ok,no)=>{const t=db.transaction(stores,'readwrite',{durability:'strict'});t.oncomplete=()=>{chan?.postMessage(1);ok()};t.onabort=()=>no(t.error||Error('Save was cancelled'));t.onerror=()=>{};fn(t)});
 async function loadAll(){await Promise.all(STORES.map(s=>new Promise((ok,no)=>{const r=db.transaction(s).objectStore(s).getAll();r.onsuccess=()=>{if(s==='settings'){S.set={...DEF,...(r.result[0]||{})};if(S.set.layout==='walls'&&!S.set.layoutPicked)S.set.layout='face'/* 'walls' used to be saved as the standard, not chosen */}else S[s]=new Map(r.result.map(x=>[x.id,x]));ok()};r.onerror=()=>no(r.error)})))}
+/* Two windows can fill the same bay at the same moment: the newer vehicle moves to the next free one. */
+async function fixBays(){const mv=[];for(const r of rooms()){const seen=new Set;for(const q of parked(r).sort((a,b)=>a.v.createdAt<b.v.createdAt?-1:a.v.createdAt>b.v.createdAt?1:a.v.id<b.v.id?-1:1)){let s=q.slot;if(seen.has(s)){s=freeSlot(r);const n={...S.parking.get(q.v.id),id:q.v.id,slot:s};S.parking.set(n.id,n);mv.push(n)}seen.add(s)}}
+  if(mv.length)await tx(['parking'],t=>mv.forEach(n=>t.objectStore('parking').put(n))).catch(()=>{})}
 /* Every change goes through commit: disk first, then memory, then one undo entry. */
 async function commit(label,ch,{undo=true,quiet=false,set:ps=null}={}){
   const was=ps&&Object.fromEntries(Object.keys(ps).map(k=>[k,S.set[k]])),set={...S.set,...ps,changedSince:true}, stores=[...new Set([...ch.map(c=>c[0]),'settings'])];
@@ -788,8 +795,9 @@ document.addEventListener('keydown',e=>{const ty=/INPUT|TEXTAREA|SELECT/.test(do
 $('#q').oninput=e=>search(e.target.value);$('#q').onfocus=e=>search(e.target.value);$('#q').onkeydown=e=>{if(e.key==='Enter')$('#results button')?.click();if(e.key==='ArrowDown'){e.preventDefault();$('#results button')?.focus()}};
 $('#results').addEventListener('keydown',e=>{const m={ArrowDown:1,ArrowUp:-1}[e.key];if(m){e.preventDefault();const L=$$('#results button');(L[L.indexOf(document.activeElement)+m]||$('#q')).focus()}});
 window.addEventListener('pagehide',keepDraft);
+if(chan)chan.onmessage=()=>{clearTimeout(chan.t);chan.t=setTimeout(async()=>{if(!db)return;await loadAll();await fixBays();ui.undo=[];if(ui.sel&&!S.vehicles.has(ui.sel))closePanel();applyTheme();rebuild();refresh()},60)};
 document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&db&&!ui.form&&!$('dialog[open]')&&!document.hidden){await loadAll();if(ui.sel&&!S.vehicles.has(ui.sel))closePanel();rebuild();refresh();if(ui.fresh)newVersion()}});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>S.set.theme==='system'&&applyTheme());
-(async()=>{try{db=await openDB();await loadAll();await loadArt()}catch(e){$('#fatal').hidden=false;$('#fatal p').textContent=`Virtual Garage could not open its storage (${e.message}). Private windows and blocked site data can cause this. Open it in a normal browser window.`;return}
+(async()=>{try{db=await openDB();await loadAll();await fixBays();await loadArt()}catch(e){$('#fatal').hidden=false;$('#fatal p').textContent=`Virtual Garage could not open its storage (${e.message}). Private windows and blocked site data can cause this. Open it in a normal browser window.`;return}
   navigator.storage?.persist?.().catch(()=>{});applyTheme();rebuild(true);bindStage();if(PHONE())$('#q').placeholder='Search';refresh();document.body.classList.add('ready')})();
 </script></body></html>
