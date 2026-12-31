@@ -15,7 +15,8 @@ Build: `python3 build.py` (writes `virtual-garage.html` and `docs/`). Tests: `no
 | Six body-type placeholders, workshop props | Original render, `art/models.py`, `art/props.py` | Placeholder / final props |
 | Mechanics (`assets/crew`, three characters, 30 poses each) and 27 more workshop pieces | Original render, `art/crew.py`, `art/props.py`. No generator was used | Final props |
 | Problem signs, effects, floor paint | Drawn or synthesized by the app, `src/crew.js`, `src/garage.js`, `src/pages.js` | Final |
-| Dream garage furniture and gift bow | Original renders, `art/props.py`; the room is drawn by `src/dream.js` | Final |
+| Gift bow, luxury furniture | Original renders, `art/props.py` | Final |
+| Theme furniture and dream palace pieces | Original renders, `art/themes.py`; rooms and skies are drawn by `src/looks.js` and `src/dream.js` | Final |
 | Music and sound effects | Original, synthesized by the app, `src/sound.js`. No samples or recordings | Final |
 | Barlow, Silkscreen fonts | SIL Open Font License, `assets/fonts` | Final |
 

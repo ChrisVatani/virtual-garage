@@ -4,29 +4,48 @@ const dreaming=()=>ui.view==='dream', dreamList=()=>[...S.dreams.values()], carO
 const dreamCur=v=>v.currency||S.set.currency;
 const dreamSum=v=>{const m=v.mods.reduce((n,x)=>n+(x.price||0),0);return{car:v.price,mods:m,total:(v.price||0)+m,miss:v.mods.filter(x=>x.price==null).length+(v.price==null?1:0)}};
 const byCur=L=>{const o={};for(const v of L){const s=dreamSum(v),r=o[dreamCur(v)]||={cur:dreamCur(v),car:0,mods:0,total:0,miss:0,L:[]};r.car+=s.car||0;r.mods+=s.mods;r.total+=s.total;r.miss+=s.miss;r.L.push(v)}return Object.values(o).sort((a,b)=>b.total-a.total)};
-/* the showroom: rows of four, wide apart, a lounge at the end of the back wall */
-function dreamPlan(need){const w=4,dp=6.2,B=[],rows=Math.ceil(Math.max(need,4)/4);for(let i=0;i<rows*4;i++)B.push({u:1.7+Math.floor(i/4)*7.2+dp/2,v:1.4+(i%4)*w+w/2,dir:'u'});return{B,w,dp,U:1.7+rows*7.2+.2,V:1.4+4*w+4.8,door:1e9,n:B.length}}
-const DPAL={light:{w:'#e6e0d6',wd:'#cbc3b6',wl:'#f6f2ea',wn:'#855a43',wnd:'#5f3d2d',wnl:'#a0745a',br:'#c9a24e',brl:'#edd08a',lamp:'#fff2cf',ba:'#39333f',f:'#57535e',f2:'#5c5863',sm:'#4a4651',vn:'#6a6671',pl:'#6b6773',pg:'#7d7985',ref:'#6f7582',rg:'#d9d1c3',rgd:'#b9a98f',mu:'#2f2b35',s1:'#9fc6df',s2:'#c4dfec',s3:'#e4eff2',c1:'#8fa6b8',c2:'#7389a0',lit:'#d8e8f0',cap:'#f3eee5',capd:'#cbc3b6',out:'#3a2b3d',out2:'#2c2030',fs:'#efe9de'},
- dark:{w:'#5a5264',wd:'#463f50',wl:'#6d6478',wn:'#5d3c30',wnd:'#3b251f',wnl:'#79513f',br:'#c9a24e',brl:'#f2d892',lamp:'#ffe9b0',ba:'#1d1926',f:'#2b2735',f2:'#2f2b3a',sm:'#221e2b',vn:'#3a3547',pl:'#3f394d',pg:'#565066',ref:'#343650',rg:'#8d8494',rgd:'#6b6275',mu:'#15121d',s1:'#141a3c',s2:'#232757',s3:'#46386c',c1:'#0e1028',c2:'#171a38',lit:'#ffd98a',cap:'#746b80',capd:'#4b4456',out:'#1a1422',out2:'#130f1a',fs:'#817790'}};
-const DRGB=Object.fromEntries(Object.entries(DPAL).map(([k,o])=>[k,Object.fromEntries(Object.entries(o).map(([a,b])=>[a,rgb(b)]))]));
-function buildShowroom(){const d=dims(),{U,V}=d,{B,w:BW}=G.plan,N=isDark(),c=mkc(d.W,d.H),x=c.getContext('2d'),near=new Map;
-  B.forEach((b,i)=>{for(let y=Math.floor(b.u-3.2);y<=b.u+3.2;y++)for(let z=Math.floor(b.v-2);z<=b.v+2;z++)near.set(y*999+z,[...(near.get(y*999+z)||[]),i])});
-  /* the view: sky in three steps, far and near towers, a few lit windows */
-  const sky=(a,z)=>{for(const[f,wd,h0,h1,col]of[[3,.42,.5,1.25,'c1'],[7,.66,.2,.8,'c2']]){const q=Math.floor(a/wd),h=h0+hash(q,f)*h1;if(z<h){const m=(a%wd),i=Math.floor(m/.09),j=Math.floor(z/.13);return m>.05&&m<wd-.05&&m%.09<.05&&z%.13<.07&&z<h-.08&&hash(q*9+i,j+f)>(N?.45:.62)?'lit':col}}return N&&hash(a*24|0,z*24|0)>.988?'lit':z>1.75?'s1':z>1.05?'s2':'s3'};
-  const wall=(a,z,left)=>{if(z>WH-.10)return'wl';if(z>WH-.15)return'br';if(z<.13)return'ba';if(z<.17)return'br';
-    if(left&&a>1&&a<U-.8){const q=(a-1)%2.3,e=U-1.8;if(z>.17&&z<2.8&&a-1<Math.floor(e/2.3)*2.3)return q<.09||q>2.24||z<.24||z>2.73?'mu':Math.abs(z-2.05)<.03?'mu':sky(a,z-.24)}
-    if(!left&&a>1.4&&a<17.4){const q=Math.abs((a-1.4)%BW-BW/2);if(q<1.5)return z>2.80?(z<2.87?'lamp':'wd'):(a%.17)<.05?'wnd':(a%.17)<.08?'wnl':'wn';if(q<1.57)return'lamp'}
-    if(!left&&z>2.82&&z<2.88&&a>17.7)return'lamp';return(a%2.0)<.035?'wd':'w'};
-  const floor=(u,v)=>{for(const i of near.get(Math.floor(u)*999+Math.floor(v))||[]){const b=B[i],p=Math.abs(u-b.u),q=Math.abs(v-b.v);if(p<2.86&&q<1.56){if(p>2.78||q>1.48)return'br';if(p>2.70||q>1.40)return'sm';const g=Math.hypot(p/2.7,q/1.4);return g<.62||g<.82&&(Math.floor(u/K)+Math.floor(v/K))%2===0?'pg':'pl'}}
-    if(v>V-4.3&&v<V-.7&&u>.5&&u<4.3){const e=Math.min(u-.5,4.3-u,v-V+4.3,V-.7-v);return e<.1?'rgd':e>.24&&e<.32?'br':'rg'}
-    if((u%2)<.045||(v%2)<.045)return'sm';if(v<2.6&&u>1.2&&u<U-.9){const q=(u+v*.55)%2.3;if(q>.3&&q<2.0&&hash(u/K>>1,v/K>>1)>v*.32)return'ref'}
-    const t=Math.sin(u*1.15+Math.sin(v*1.4)*1.5+v*.7);if(Math.abs(t)<.028&&hash(u*3|0,v*3|0)>.3)return'vn';return(Math.floor(u/2)+Math.floor(v/2))%2?'f':'f2'};
-  roomPixels(x,d,DRGB[N?'dark':'light'],wall,floor);
-  const P=[['art1',.02,18.9],['lounge',.75,19.0],['flamp',.75,20.6],['ltable',2.6,18.9],['planter',.45,1.0],['planter',.45,17.6],['vitrine',.55,21.6]];
-  for(let r=1;r<B.length/4;r++)P.push(['sculpt',1.7+r*7.2+3.1,20.2],['planter',1.7+r*7.2+.4,V-1]);
-  P.push(['sculpt',U-1,V-.9]);G.props=P;P.sort((a,b)=>a[1]+a[2]-b[1]-b[2]);for(const[n,u,v]of P)drawProp(x,d,n,u,v);
+/* the palace: rows of four, each car on its own raised stage. A grand staircase at the end of the back wall, water along the front. */
+const PZ=.18,PP=4; // height of a stage, distance between two cars
+function dreamPlan(need){const w=PP,dp=6.2,B=[],rows=Math.ceil(Math.max(need,4)/4);for(let i=0;i<rows*4;i++)B.push({u:1.9+Math.floor(i/4)*7.2+dp/2,v:1.2+(i%4)*w+w/2,dir:'u'});return{B,w,dp,U:1.9+rows*7.2+2.2,V:22.2,door:1e9,n:B.length}}
+const DPAL={light:{w:'#f1e8da',wd:'#dccfbc',wl:'#fffaf0',gd:'#d8aa48',gl:'#f7de97',gs:'#94682a',lamp:'#fff0bd',v0:'#171d42',v1:'#212a5a',v2:'#303d78',v3:'#4a5ea0',v4:'#7486c0',dr:'#ffe2a4',drd:'#f0b85c',m1:'#e9dfd3',m2:'#dcd0c5',vn:'#c5b5ab',in:'#b98f45',t1:'#262e5c',t2:'#2f3970',t3:'#46549a',sd:'#141938',sd2:'#0f1330',p1:'#2f9fbd',p2:'#4cbcd2',p3:'#8fe0e6',pe:'#fbf4e8',s1:'#7f86cf',s2:'#a493d2',s3:'#d3a2cd',s4:'#f3b7b8',s5:'#ffd2ad',c1:'#fff0e4',c2:'#ffd9d2',c3:'#efb4c0',sun:'#fff8dc',cap:'#fbf5ea',capd:'#d8aa48',out:'#4b3f6b',out2:'#3a3158',fs:'#f7de97'},
+ dark:{w:'#564f82',wd:'#443e6c',wl:'#6f679c',gd:'#d8aa48',gl:'#ffe7a4',gs:'#8a6120',lamp:'#ffeeb4',v0:'#0c1030',v1:'#131a44',v2:'#1f2960',v3:'#354488',v4:'#5c6fb4',dr:'#ffdf9a',drd:'#e8a848',m1:'#34315c',m2:'#2c2950',vn:'#47437a',in:'#a27b34',t1:'#131840',t2:'#1a2150',t3:'#33407e',sd:'#0a0d28',sd2:'#070920',p1:'#155f86',p2:'#1f83a4',p3:'#58c4d6',pe:'#8a82b8',s1:'#0d1033',s2:'#151a4a',s3:'#232763',s4:'#3a3580',s5:'#594a96',c1:'#8d8cc4',c2:'#6a6bab',c3:'#484a8c',sun:'#fff6d8',cap:'#7d75a8',capd:'#d8aa48',out:'#1c1740',out2:'#141030',fs:'#d8aa48'}};
+const DRGB=Object.fromEntries(Object.entries(DPAL).map(([k,o])=>[k,pals(o)])), BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+const STAIRV=19.45, colsV=()=>[1.2,5.2,9.2,13.2,17.2,21.7];
+function buildPalace(){const d=dims(),{U,V}=d,{B}=G.plan,N=isDark(),pal=DRGB[N?'dark':'light'],c=mkc(d.W,d.H),x=c.getContext('2d'),H=WH;
+  const dith=(a,z)=>(BAYER[(Math.floor(z/K)&3)*4+(Math.floor(a/K)&3)]+.5)/16;
+  /* above the clouds: sun or moon, far cloud tops, stars at night */
+  const sky=(a,z)=>{const b=dith(a,z),cl=(f,h,am)=>h+am*puff(a+f*9,.5,f)*.9;if(z<cl(1,.35,.9))return z>cl(1,.35,.9)-.10?'c1':'c2';if(z<cl(2,.9,1.0))return z>cl(2,.9,1.0)-.08?'c2':'c3';
+    if(Math.hypot(a-U*.45,z-2.75)<(N?.36:.5))return'sun';if(N&&hash(a*25|0,z*25|0)>.985)return'sun';return['s5','s4','s3','s2','s1'][Math.max(0,Math.min(4,Math.floor((z-.9)/.72+b-.5)))]};
+  /* an arch: gold outside, a line of light, then whatever is inside */
+  const arch=(q,z,r,sp,inside)=>{const e=r-(z<sp?Math.abs(q):Math.hypot(q,z-sp));if(e>.07)return inside();if(e>0)return'lamp';if(e>-.10)return'gl';if(e>-.17)return'gd';if(e>-.22)return'gs';if(z>=sp&&Math.abs(q)<.13&&e>-.42)return'gd';return 0};
+  const wall=(a,z,left)=>{if(z>H-.09)return'wl';if(z>H-.15)return'gd';if(z>H-.30)return(a%.24)<.12?'wl':'wd';if(z>H-.35)return'gl';if(z<.16)return'v0';if(z<.21)return'gd';let k=0;
+    if(left){const n=Math.floor((U-.7)/3.5),i=Math.floor((a-.7)/3.5);if(i>=0&&i<n&&a>.7){const q=(a-.7)%3.5-1.75;k=arch(q,z,1.36,3.0,()=>Math.abs(q)<.035||Math.abs(z-3)<.035||Math.abs(z-1.5)<.025?'gs':sky(a,z))}}
+    else if(a>1.2&&a<17.2){const q=(a-1.2)%PP-PP/2;k=arch(q,z,1.42,3.0,()=>{const f=1.25*Math.exp(-z*.75)+.75*Math.exp(-(((z-3.7)/.6)**2)-q*q*1.6)-Math.abs(q)*.28+(dith(a,z)-.5)*.30;return f>.95?'v4':f>.62?'v3':f>.30?'v2':f>.05?'v1':'v0'})}
+    else if(a>17.4&&z>2.4){const q=a-STAIRV;if(Math.abs(q)<1.35)k=arch(q,z,.98,3.55,()=>Math.abs(q)<.03?'gs':Math.abs(Math.abs(q)-.48)<.30&&Math.abs((z-2.5)%.85-.42)<.30?'dr':'drd')}
+    if(k)return k;const m=(a+.8)%1;return z>4.55?'w':m<.03&&z<4.4?'wd':'w'};
+  const stageAt=(u,v)=>{for(const b of B){const p=Math.abs(u-b.u),q=Math.abs(v-b.v);if(p<2.8&&q<1.55){const cr=Math.hypot(Math.max(0,p-2.35),Math.max(0,q-1.10));if(cr<.45)return cr>0?.45-cr:Math.min(2.8-p,1.55-q)}}return 0};
+  const mix=(a,b,t)=>[0,1,2].map(i=>Math.round(a[i]+(b[i]-a[i])*t));
+  /* polished stone: follow the line of sight down to the floor and up again to the wall it mirrors */
+  const mirror=(u,v)=>{const back=v>=u,t=Math.min(u,v),z=.8165*t,a=Math.abs(v-u);if(z>H)return 0;const near=back?Math.min(...colsV().map(c=>Math.abs(a-c))):Math.abs((a-.7)%3.5);if(near<.22&&z<4.7)return['wl',z];return[wall(a,z,!back),z]};
+  const px0=U-2.0,px1=U-.65,pv1=16.6;
+  const floor=(u,v)=>{const lift=PZ*A8/A3/2,e=stageAt(u+lift,v+lift);if(e){if(e<.05)return'gl';if(e<.10)return'gd';if(e<.17)return'lamp';const b=B.find(b=>Math.abs(u+lift-b.u)<2.8&&Math.abs(v+lift-b.v)<1.55),g=Math.hypot((u+lift-b.u)/2.7,(v+lift-b.v)/1.45);if(Math.abs(g-.80)<.012)return'gd';return g<.45+dith(u,v)*.22?'t3':g<.80?'t2':'t1'}
+    for(let i=1;i<5;i++)if(stageAt(u+lift*(1-i/4),v+lift*(1-i/4)))return i<2?'gd':'sd';
+    if(u>px0-.16&&u<px1+.16&&v>.9&&v<pv1+.16){if(u<px0||u>px1||v<1.06||v>pv1)return u<px0-.10||u>px1+.10||v>pv1+.10||v<.96?'gd':'pe';const w=Math.sin(v*5+Math.sin(u*7)*1.4+u*3);const r=mirror(u,v);return mix(pal[w>.86?'p3':w>-.1?'p2':'p1'],r?pal[r[0]]:pal.p2,.25)}
+    if(v>17.5&&v<21.4&&u>4.6&&u<U-.7){const f=Math.hypot(u-U+2.6,v-19.45);if(f<1.75&&f>1.6)return'gd';if(f<1.6)return(Math.floor(Math.atan2(v-19.45,u-U+2.6)*2.546+8)%2)?'t3':'pe'}
+    const cu=u%2,cv=(v+.8)%2,m=cu<.04||cv<.04;let k=m?'in':Math.abs(cu-1.02)+Math.abs(cv-1.02)<.17?'t2':Math.abs(Math.sin(u*1.05+Math.sin(v*1.3)*1.7+v*.6))<.030&&hash(u*3|0,v*3|0)>.25?'vn':(Math.floor(u/2)+Math.floor((v+.8)/2))%2?'m1':'m2';
+    let sh=0;for(const b of B)if(u-b.u>-2.8&&u-b.u<3.0&&v-b.v>-1.5&&v-b.v<1.75)sh=.22;const r=mirror(u,v);let col=pal[k];if(r)col=mix(col,pal[r[0]],(N?.42:.34)*(1-r[1]/6.4));return sh?mix(col,pal.v0,sh):col};
+  roomPixels(x,d,pal,wall,floor);
+  const P=[['stair',2.25,STAIRV],['fountain',U-2.6,19.45],['vase',5.0,17.5],['vase',5.0,21.4],['statue',U-.85,17.2]];for(const v of colsV())if(v<18)P.push(['column',.42,v]);P.push(['column',.42,21.75]);
+  for(let u=4.2;u<U-1;u+=3.5)P.push(['column',u,.42,1]);for(let r=1;r<B.length/4;r++)P.push(['piano',1.9+r*7.2-1.2,19.4],['vase',1.9+r*7.2+1.6,21.4]);
+  G.props=P;P.sort((a,b)=>a[1]+a[2]-b[1]-b[2]);for(const[n,u,v,fl]of P)drawProp(x,d,n,u,v,fl);
+  const z=2.45*A8/A3/2;for(const v of[5.2,13.2])drawProp(x,d,'chand',2.1-z,v-z);
   G.st=c;G.d=d;G.lm=null;G.world=mkc(d.W,d.H);G.dirty=true}
-/* ---------- over the showroom ---------- */
+/* moving water and glints of light; both stand still when less motion is asked for */
+function palaceFx(x,d){if(!lively())return;const f=G.f||0,U=G.plan.U,N=isDark(),dot=(u,v,z,c,w=1,h=1)=>{const[a,b]=proj(d,u,v,z);x.fillStyle=c;x.fillRect(Math.round(a),Math.round(b),w,h)};
+  for(let i=0;i<34;i++){const t=(f+i*7)%40,s=f+i*7-t;if(t<14)dot(U-1.95+hash(s,i)*1.2,1.2+hash(i,s+3)*15.2,0,t>4&&t<10?'#ffffff':N?'#7fd6e4':'#d9f7f6',t>4&&t<10?3:2)}
+  for(let i=0;i<14;i++){const t=((f*1.1+i*5)%14)/14,a=i*2.4,r=.10+t*.72;dot(U-2.6+Math.cos(a)*r,19.45+Math.sin(a)*r,1.95+.35*Math.sin(t*3.1)-t*t*1.6,t<.4?'#ffffff':'#c8f3f8',1,2)}
+  for(let i=0;i<8;i++){const t=(f+i*11)%46,s=f+i*11-t;if(t>7)continue;const v=i%2?5.2:13.2,a=hash(s,i)*6.28,r=.6+.35*(i%3>0);const[p,q]=proj(d,2.1+Math.cos(a)*r,v+Math.sin(a)*r,2.45+1.25+(r<.7?.5:0)).map(Math.round);x.fillStyle='#ffffff';const k=t<2||t>5?1:2;x.fillRect(p-k,q,k*2+1,1);x.fillRect(p,q-k,1,k*2+1)}}
+/* ---------- over the palace ---------- */
 function renderDream(){const D=dreaming(),L=D?dreamList():[],b=$('#dbar');document.body.classList.toggle('dream',D);b.hidden=!D||!!ui.sel;const ab=$('#top .add');ab.lastElementChild.textContent=D?'dream car':'vehicle';ab.setAttribute('aria-label',D?'Add dream car':'Add vehicle');if(!D)return;$('#count').textContent=L.length?`${L.length} dream car${L.length>1?'s':''}`:'';
   b.innerHTML=`<h1>My Dream Garage</h1>${L.length?`<button data-act="dbudget">Budget ${byCur(L).map(r=>`<b>${money(r.total,r.cur)}</b>`).join(' + ')}</button>`:''}`}
 function openDream(id){if(!S.dreams.has(id))return;if(!dreaming())show('dream');if(ui.sel===id)return;if(!ui.sel)ui.ret={...(G.anim?.to||G.cam)};ui.sel=id;ui.form=null;ui.dm=null;$('#panel').hidden=false;panelHead();panelForm();panelHist();$('#panel').scrollTop=0;renderDream();renderLabels();redraw();focusOn(id)}
