@@ -14,7 +14,8 @@ Build: `python3 build.py` (writes `virtual-garage.html` and `docs/`). Tests: `no
 | Rear views of all 27 models | Generated on Higgsfield from rear renders of the same guides plus each model's own approved garage view, then `art/import_draft.py ... rear`, which also matches the roof shade to the front view. No reference photos were used | Approved by the owner, 29 Dec 2026 |
 | Six body-type placeholders, workshop props | Original render, `art/models.py`, `art/props.py` | Placeholder / final props |
 | Mechanics (`assets/crew`, three characters, 30 poses each) and 25 more workshop pieces | Original render, `art/crew.py`, `art/props.py`. No generator was used | Final props |
-| Problem signs, effects, floor paint, sounds | Drawn or synthesized by the app, `src/crew.js`, `src/garage.js`, `src/pages.js` | Final |
+| Problem signs, effects, floor paint | Drawn or synthesized by the app, `src/crew.js`, `src/garage.js`, `src/pages.js` | Final |
+| Music and sound effects | Original, synthesized by the app, `src/sound.js`. No samples or recordings | Final |
 | Barlow, Silkscreen fonts | SIL Open Font License, `assets/fonts` | Final |
 
 Grid: isometric 192x144 at 4 cm per pixel, side 320x160 at 1.6 cm per pixel. Paint layer: 8 grey shades (value / 36).
