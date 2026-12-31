@@ -1,5 +1,5 @@
 /* ---------- sprites ---------- */
-const IMG={},SPR={},PROP_OY={cabinet:48,bench:70,peg:76,shelf:60,drums:28,poster:56,tires:32,wheels:72,compressor:28,jack:20,vending:64,arcade:60,sofa:40,coffee:44,engine:44,changer:48,washer:48,welder:48,crane:64,plant:44,exting:44,clock:48,neon:64,trophy:56,flag:60,poster2:56,blueprint:60,window:60,mop:44,cat:12,cat1:12,cones:16,post_l:68,post_r:68,table:48,low:48};
+const IMG={},SPR={},PROP_OY={cabinet:48,bench:70,peg:76,shelf:60,drums:28,poster:56,tires:32,wheels:72,compressor:28,jack:20,vending:64,arcade:60,sofa:40,coffee:44,engine:44,changer:48,washer:48,welder:48,crane:64,plant:44,exting:44,clock:48,neon:64,trophy:56,flag:60,poster2:56,blueprint:60,window:60,mop:44,cat:12,cat1:12,cones:16,post_l:68,post_r:68,table:48,low:48,lounge:48,ltable:20,vitrine:60,planter:60,art1:64,art2:60,sculpt:40,flamp:60,bow:20,bowg:20};
 const mkc=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 async function loadArt(){await Promise.all(Object.entries(ASSETS).map(([k,s])=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>{IMG[k]=i;ok()};i.onerror=()=>no(Error('art '+k));i.src=s})))}
 function sprite(art,view,hex,rim){ const k=art+view+hex+(rim||''); if(SPR[k])return SPR[k];
@@ -54,8 +54,21 @@ function floorPaint(x,d){const{U,V,lanes=[],w}=G.plan,S_=K*.9,px=(u,v)=>{const[a
   for(const l of lanes)for(let v=3.2,i=0;v<V-3;v+=6.2,i++){const s=(lanes.indexOf(l)%2)?-1:1;area(l-.6,l+.6,v,v+2.2,(a,b)=>{const q=s>0?b:2.2-b,c=Math.abs(a-.6);return(q<1.3?c<.13:c<(2.2-q)*.62)?'#8f8298':0})}
   if(V>20)area(.35,2.0,15.9,18.9,(a,b)=>{const e=Math.min(a,1.65-a,b,3-b);return e<.1?'#d5e1e6':e<.2?'#3450a4':Math.floor(b/.3)%2?'#8f2c33':'#a63a3f'});
   const n=Math.min(26,Math.round(U*V/34));for(let i=0;i<n;i++){const cu=2+hash(i,7)*(U-4),cv=2+hash(i,11)*(V-4),r=.18+hash(i,13)*.3;if(i%4===3){area(cu,cu+.12,cv,cv+1.5+r*4,(a,b)=>hash(b*30|0,i)>.35?'#5b4d64':0);area(cu+1.2,cu+1.32,cv,cv+1.5+r*4,(a,b)=>hash(b*30|0,i+9)>.35?'#5b4d64':0)}else area(cu-r,cu+r,cv-r,cv+r,(a,b)=>Math.hypot(a-r,b-r)<r*(.7+.3*Math.sin(Math.atan2(a-r,b-r)*3+i))?'#5b4d64':0)}}
+/* wall caps, walls, floor and front edge of any room; wall(along,height,left) and floor(u,v) return a palette name */
+function roomPixels(x,d,pal,wall,floor){const{U,V}=d,T=.24,im=x.createImageData(d.W,d.H),o=im.data;
+  for(let py=0;py<d.H;py++)for(let px=0;px<d.W;px++){ const X=(px+.5-d.ox)*K/A7,Y=(py+.5-d.oy)*K; let k=null,z,a;
+    // wall caps, then wall ends, walls, floor, front skirt
+    const s2=(Y+A8*WH)/A3,cu=(s2-X)/2,cv=(s2+X)/2;
+    if((cu>-T&&cu<=0&&cv>-T&&cv<=V)||(cv>-T&&cv<=0&&cu>-T&&cu<=U)) k=(cu<-T+.07||cv<-T+.07)?'capd':'cap';
+    if(!k){ const eu=V-X; if(eu>-T&&eu<=0){z=(A3*(eu+V)-Y)/A8; if(z>-.35&&z<WH)k='out2'} const ev=X+U; if(!k&&ev>-T&&ev<=0){z=(A3*(ev+U)-Y)/A8;if(z>-.35&&z<WH)k='out'} }
+    if(!k){ if(X>=0&&X<=V){z=(A3*X-Y)/A8;if(z>=0&&z<=WH)k=wall(X,z,false)} else if(X<0&&-X<=U){z=(-A3*X-Y)/A8;if(z>=0&&z<=WH)k=wall(-X,z,true)} }
+    if(!k){ const s=Y/A3,u=(s-X)/2,v=(s+X)/2; if(u>=0&&u<=U&&v>=0&&v<=V) k=floor(u,v); }
+    if(!k){ const v=X+U; if(v>=0&&v<=V){z=(A3*(U+v)-Y)/A8;if(z<0&&z>-.35)k=z>-.05?'fs':'out'} const u=V-X; if(!k&&u>=0&&u<=U){z=(A3*(V+u)-Y)/A8;if(z<0&&z>-.35)k=z>-.05?'fs':'out2'} }
+    if(k){const q=(py*d.W+px)*4,p=pal[k];o[q]=p[0];o[q+1]=p[1];o[q+2]=p[2];o[q+3]=255} }
+  x.putImageData(im,0,0)}
 function buildStatic(){
-  const d=dims(),c=mkc(d.W,d.H),x=c.getContext('2d'),im=x.createImageData(d.W,d.H),o=im.data,dark=isDark(),{U,V}=d,{B,w:BW,dp:RD,door:du}=G.plan,T=.24,near=new Map;
+  if(G.dream)return buildShowroom();
+  const d=dims(),c=mkc(d.W,d.H),x=c.getContext('2d'),dark=isDark(),{U,V}=d,{B,w:BW,dp:RD,door:du}=G.plan,near=new Map;
   B.forEach((b,i)=>{const p=(b.dir==='u'?RD:BW)/2+.06,q=(b.dir==='u'?BW:RD)/2+.06;for(let y=Math.floor(b.u-p);y<=b.u+p;y++)for(let z=Math.floor(b.v-q);z<=b.v+q;z++){const k=y*999+z;near.has(k)?near.get(k).push(i):near.set(k,[i])}});
   const ZL=G.plan.step||16,ZONE=[['b2','b2d'],['r1','r1d'],['n1','n1d'],['o1','o1d']],multi=U-U0>ZL+4;
   const wall=(a,z,left)=>{ const zc=left?ZONE[Math.floor(Math.max(0,a-U0)/ZL)%4]:0;const N=left?['w2','w2d','w2l',zc[0],zc[1]]:['w1','w1d','w1l','b1','b1d'];
@@ -71,16 +84,7 @@ function buildStatic(){
       const t=String(i+1),gx=(l-.35)/.085,gy=(b.in?w0-.55:w-RD+.98)/.085; if(gx>=0&&gy>=0&&gy<5&&gx<t.length*4){const k=Math.floor(gx/4),q=Math.floor(gx%4); if(q<3&&DG[+t[k]][Math.floor(gy)*3+q]==='1') return 'fs'} }
     if(u>U-.62&&u<U-.38&&v>.4&&v<V-.4) return ((u+v)%.7)<.35?'y':'fd';
     if(u<.12||v<.12) return 'fd'; const h=hash(iu>>1,iv>>1); return h>.993?'fs':h<.006?'fd':((Math.floor(u/2.7)+Math.floor(v/3))%2?'f':'f2') };
-  for(let py=0;py<d.H;py++)for(let px=0;px<d.W;px++){ const X=(px+.5-d.ox)*K/A7,Y=(py+.5-d.oy)*K; let k=null,z,a;
-    // wall caps, then wall ends, walls, floor, front skirt
-    const s2=(Y+A8*WH)/A3,cu=(s2-X)/2,cv=(s2+X)/2;
-    if((cu>-T&&cu<=0&&cv>-T&&cv<=V)||(cv>-T&&cv<=0&&cu>-T&&cu<=U)) k=(cu<-T+.07||cv<-T+.07)?'capd':'cap';
-    if(!k){ const eu=V-X; if(eu>-T&&eu<=0){z=(A3*(eu+V)-Y)/A8; if(z>-.35&&z<WH)k='out2'} const ev=X+U; if(!k&&ev>-T&&ev<=0){z=(A3*(ev+U)-Y)/A8;if(z>-.35&&z<WH)k='out'} }
-    if(!k){ if(X>=0&&X<=V){z=(A3*X-Y)/A8;if(z>=0&&z<=WH)k=wall(X,z,false)} else if(X<0&&-X<=U){z=(-A3*X-Y)/A8;if(z>=0&&z<=WH)k=wall(-X,z,true)} }
-    if(!k){ const s=Y/A3,u=(s-X)/2,v=(s+X)/2; if(u>=0&&u<=U&&v>=0&&v<=V) k=floor(u,v); }
-    if(!k){ const v=X+U; if(v>=0&&v<=V){z=(A3*(U+v)-Y)/A8;if(z<0&&z>-.35)k=z>-.05?'fs':'out'} const u=V-X; if(!k&&u>=0&&u<=U){z=(A3*(V+u)-Y)/A8;if(z<0&&z>-.35)k=z>-.05?'fs':'out2'} }
-    if(k){const q=(py*d.W+px)*4,p=PAL[k];o[q]=p[0];o[q+1]=p[1];o[q+2]=p[2];o[q+3]=255} }
-  x.putImageData(im,0,0); floorPaint(x,d);
+  roomPixels(x,d,PAL,wall,floor); floorPaint(x,d);
   const rows=S.set.layout==='rows',big=!rows&&B.length>5;
   let P=[['shelf',.42,2.0],['cabinet',.45,3.7],['peg',.02,6.3],['bench',.5,6.3],['poster',.02,8.7],['drums',.55,9.0],['coffee',.45,10.6],['clock',.02,10.9],['blueprint',.02,12.6],['tires',.75,12.7],['exting',.02,13.9],['shelf',.42,15],
     ['neon',.02,17.4],['sofa',.62,17.4],['plant',.5,18.9],['vending',.5,19.9],['arcade',.5,21.1],['poster2',.02,22.2],['washer',.5,23],['trophy',.02,24.2],['mop',.5,24.4],
@@ -103,15 +107,15 @@ function shadow(body,dir){ if(SHD[body+dir])return SHD[body+dir]; const bk=isBik
   for(let y=0;y<112;y++)for(let q=0;q<192;q++){const X=(q-96)*K/A7,s=(y-56)*K/A3,u=(s-X)/2-du,v=(s+X)/2-dv;if((Math.abs(u)/L)**5+(Math.abs(v)/W)**5<1)x.fillRect(q,y,1,1)} return SHD[body+dir]=c }
 function bayFill(x,d,s,col){const{u,v,dir}=slotUV(s),{w,dp}=G.plan,A=[-dp/2+.3,dp/2-.5],C=[-w/2+.08,w/2-.08],[a,c]=dir==='u'?[A,C]:[C,A];x.fillStyle=col;const p=[[u+a[0],v+c[0]],[u+a[0],v+c[1]],[u+a[1],v+c[1]],[u+a[1],v+c[0]]].map(q=>proj(d,...q)),y0=Math.ceil(p[0][1]),y1=Math.floor(p[2][1]);
   for(let y=y0;y<=y1;y++){let a=1e9,b=-1e9;for(let i=0;i<4;i++){const[m,n]=[p[i],p[(i+1)%4]];if((m[1]<=y)!==(n[1]<=y)){const t=m[0]+(y-m[1])/(n[1]-m[1])*(n[0]-m[0]);a=Math.min(a,t);b=Math.max(b,t)}}if(b>a)x.fillRect(Math.round(a),y,Math.round(b)-Math.round(a),1)}}
-function parked(room=curRoom()){return activeVehicles().filter(v=>roomOf(v.id)===room).map(v=>({v,slot:S.parking.get(v.id)?.slot??0})).sort((a,b)=>a.slot-b.slot)}
+function parked(room=curRoom()){return dreaming()?dreamList().map(v=>({v,slot:v.slot||0})).sort((a,b)=>a.slot-b.slot):activeVehicles().filter(v=>roomOf(v.id)===room).map(v=>({v,slot:S.parking.get(v.id)?.slot??0})).sort((a,b)=>a.slot-b.slot)}
 /* The bay decides which way a vehicle faces, so a whole row faces one way. `in` bays point their nose at the back wall (rearF) or the left wall (rear). */
 const spriteOf=(p,slot=p.slot)=>{const b=slotUV(slot),v=b.dir==='v';return sprite(artOf(p.v),b.in?v?'rear':'rearF':v?'isoF':'iso',p.v.color,p.v.rim)};
 const depth=p=>{const b=slotUV(p.slot);return b.u+b.v};
 function drawWorld(){ const d=G.d,x=G.world.getContext('2d'); x.clearRect(0,0,d.W,d.H); x.drawImage(G.st,0,0); const list=parked().sort((a,b)=>depth(a)-depth(b)),occ=new Set(list.map(p=>p.slot));
   if(G.drag&&G.drag.slot!=null) bayFill(x,d,G.drag.slot,'rgba(236,210,63,.45)'); else { if(G.hover?.bay!=null&&!occ.has(G.hover.bay)) bayFill(x,d,G.hover.bay,'rgba(255,255,255,.14)'); const s=list.find(p=>p.v.id===ui.sel); if(s) bayFill(x,d,s.slot,'rgba(236,210,63,.38)'); else if(G.hover?.id){const h=list.find(p=>p.v.id===G.hover.id);h&&bayFill(x,d,h.slot,'rgba(255,255,255,.16)')} }
-  if(!S.vehicles.size){ bayFill(x,d,2,'rgba(236,210,63,.30)') }
+  if(dreaming()?!list.length:!S.vehicles.size){ bayFill(x,d,2,'rgba(236,210,63,.30)') }
   for(const p of list){p.up=!(G.drag?.moved&&G.drag.id===p.v.id)&&G.arrive?.id!==p.v.id&&lifted(p.v.id)?isBike(bodyOf(p.v))?14:28:0;p.jk=p.up||G.arrive?.id===p.v.id||G.drag?.moved&&G.drag.id===p.v.id?0:Math.round(G.jk?.[p.v.id]||0);p.fp=footprint(p)}
-  const cat=G.props.length&&[.62,4.72];if(cat&&gfx()!=='simple')drawProp(x,d,lively()&&(G.f||0)%64<14?'cat1':'cat',...cat);
+  const cat=G.props.length&&[.62,4.72];if(cat&&!G.dream&&gfx()!=='simple')drawProp(x,d,lively()&&(G.f||0)%64<14?'cat1':'cat',...cat);
   const pos=p=>{let{u,v,dir}=slotUV(p.slot);if(G.arrive?.id===p.v.id){const o=slotUV(p.slot).in?-G.arrive.off:G.arrive.off;if(dir==='u')u+=o;else v+=o}return proj(d,u,v)};
   for(const p of list){ if(G.drag?.moved&&G.drag.id===p.v.id)continue; const[a,b]=pos(p);x.drawImage(shadow(bodyOf(p.v),slotUV(p.slot).dir),Math.round(a)-96,Math.round(b)-56);if(!G.drag?.moved&&G.arrive?.id!==p.v.id)floorFx(x,p,d)}
   const C=(G.crew||[]).map(m=>({m,at:crewIndex(m,list)})).sort((a,b)=>a.m.u+a.m.v-b.m.u-b.m.v);x.fillStyle='rgba(18,10,28,.45)';for(const{m}of C){if(lying(m))continue;const[a,b]=proj(d,m.u,m.v).map(Math.round);x.fillRect(a-7,b-1,14,3);x.fillRect(a-5,b-2,10,5)}
@@ -120,7 +124,7 @@ function drawWorld(){ const d=G.d,x=G.world.getContext('2d'); x.clearRect(0,0,d.
   const vl=G.vl?.width===d.W&&G.vl.height===d.H?G.vl:(G.vl=mkc(d.W,d.H)),y=vl.getContext('2d'); y.globalCompositeOperation='source-over'; y.clearRect(0,0,d.W,d.H);
   const crewAt=i=>{for(const{m,at}of C)if(at===i&&!lying(m)){const[a,b]=proj(d,m.u,m.v);y.drawImage(crewSprite(crewFrame(m),m.face,m.i),Math.round(a)-24,Math.round(b)-54)}};
   list.forEach((p,i)=>{crewAt(i); if(G.drag?.moved&&G.drag.id===p.v.id)return; const[a,b]=pos(p),q=slotUV(p.slot),f=q.dir==='v',bk=isBike(bodyOf(p.v));p.px=Math.round(a)-96;p.py=Math.round(b)-94-p.up-p.jk;if(p.jk)drawJack(y,p,d,'f');for(const{m}of C)if(lying(m)&&m.job?.id===p.v.id){const r=rollIn(m),[a,b]=proj(d,m.u+m.job.look[0]*r,m.v+m.job.look[1]*r);y.drawImage(crewSprite(crewFrame(m),m.face,m.i),Math.round(a)-24,Math.round(b)-54)}if(p.jk)drawJack(y,p,d,'n');
-    if(p.up){if(bk)drawProp(y,d,'table',q.u,q.v,f);else drawProp(y,d,'post_l',q.u-(f?1.42:0),q.v-(f?0:1.42),f)} y.drawImage(spriteOf(p),p.px,p.py); if(p.up&&!bk)drawProp(y,d,'post_r',q.u+(f?1.42:0),q.v+(f?0:1.42),f)}); crewAt(list.length);
+    if(p.up){if(bk)drawProp(y,d,'table',q.u,q.v,f);else drawProp(y,d,'post_l',q.u-(f?1.42:0),q.v-(f?0:1.42),f)} y.drawImage(spriteOf(p),p.px,p.py); if(p.up&&!bk)drawProp(y,d,'post_r',q.u+(f?1.42:0),q.v+(f?0:1.42),f);if(G.gift===p.v.id){const s=spriteOf(p).box,c=rgb(p.v.color),b=IMG[c[0]>110&&c[0]>1.7*c[1]&&c[0]>1.4*c[2]?'prop/bowg':'prop/bow'];y.drawImage(b,p.px+s[0]+(s[2]>>1)-20+(f?-3:3),p.py+s[1]-12)}}); crewAt(list.length);
   if(G.drag?.moved){const p=list.find(q=>q.v.id===G.drag.id);if(p){p.px=Math.round(G.drag.wx)-96;p.py=Math.round(G.drag.wy)-94-8;const t=G.drag.slot??p.slot;y.drawImage(shadow(bodyOf(p.v),slotUV(t).dir),p.px,p.py+46);y.drawImage(spriteOf(p,t),p.px,p.py)}}
   if(G.lm){y.globalCompositeOperation='source-atop';y.fillStyle='rgba(34,22,84,.22)';y.fillRect(0,0,d.W,d.H)} x.drawImage(vl,0,0);
   if(!G.drag?.moved)for(const p of list)if(G.arrive?.id!==p.v.id)airFx(x,p,d); if(!G.drag?.moved)for(const{m}of C)drawEmo(x,m,d); if(!G.drag?.moved)for(const p of list)if(G.arrive?.id!==p.v.id)drawSigns(x,p,d);
@@ -140,15 +144,15 @@ function goTo(t,ms=360){ if(REDUCED()||!ms){G.cam={...G.cam,...t};G.anim=null;re
 let raf=0; function frame(){if(raf)G.quiet=false;if(!raf)raf=requestAnimationFrame(tick)}
 function tick(now){ raf=0; if(!G.st)return; let more=false;
   if(G.anim){const a=G.anim,t=Math.min(1,(now-a.t0)/a.ms),e=1-(1-t)**3;for(const k of['x','y','z'])G.cam[k]=a.from[k]+(a.to[k]-a.from[k])*e;if(t<1)more=true;else{G.cam={...a.to};G.anim=null}}
-  if(G.arrive){const a=G.arrive,t=Math.min(1,(now-a.t0)/a.ms);a.off=6*(1-t)**3;const dl=t<.35?t/.35:t>.8?(1-t)/.2:1,q=Math.round(dl*8)/8;if(q!==G.door){G.door=q;buildStatic()}G.dirty=true;if(t<1)more=true;else{G.arrive=null;if(G.door){G.door=0;buildStatic()}}}
+  if(G.arrive){const a=G.arrive,t=Math.min(1,(now-a.t0)/a.ms);a.off=6*(1-t)**3;const dl=t<.35?t/.35:t>.8?(1-t)/.2:1,q=Math.round(dl*8)/8;if(q!==G.door&&!G.dream){G.door=q;buildStatic()}G.dirty=true;if(t<1)more=true;else{G.arrive=null;if(G.door){G.door=0;buildStatic()}}}
   if(G.dirty)drawWorld();
   const c=cv(),s=stage(),r=dpr(),W=Math.round(s.w*r),H=Math.round(s.h*r); if(c.width!==W||c.height!==H){c.width=W;c.height=H}
   const x=c.getContext('2d'),k=pxScale(); x.imageSmoothingEnabled=false; x.clearRect(0,0,W,H);
   x.drawImage(G.world,Math.round(s.cx*r-G.cam.x*k),Math.round(s.cy*r-G.cam.y*k),Math.round(G.d.W*k),Math.round(G.d.H*k));
   if(!G.quiet||more)placeLabels();G.quiet=false; if(more)frame() }
 function redraw(){G.dirty=true;G.quiet=false;frame()}
-function rebuild(refit){ const n=parked(),need=Math.max(COLS,n.length,...n.map(p=>p.slot+1)),old=G.d,was=G.plan?.n,room=curRoom(),style=styleNow(),bike=n.length>0&&n.every(p=>isBike(bodyOf(p.v))),same=G.key===room+'|'+style+'|'+bike;
-  G.plan=plan(need,bike,style); G.key=room+'|'+style+'|'+bike; const grew=same&&!!old&&G.plan.n!==was; buildStatic();
+function rebuild(refit){ const n=parked(),need=Math.max(COLS,n.length,...n.map(p=>p.slot+1)),old=G.d,was=G.plan?.n,room=curRoom(),style=styleNow(),bike=n.length>0&&n.every(p=>isBike(bodyOf(p.v))),K_=(G.dream=dreaming())?'dream':room+'|'+style+'|'+bike,same=G.key===K_;
+  G.plan=G.dream?dreamPlan(Math.max(0,...n.map(p=>p.slot+1))):plan(need,bike,style); G.key=K_; const grew=same&&!!old&&G.plan.n!==was; buildStatic();
   if(refit||!old||!same) G.cam=home(); else if(grew){G.cam.x+=G.d.ox-old.ox;G.cam.y+=G.d.oy-old.oy;if(!ui.sel)goTo(home())} syncCrew(); frame(); return grew&&G.plan.n>was }
 function focusOn(id){const p=parked().find(q=>q.v.id===id);if(!p)return;const{u,v}=slotUV(p.slot),[x,y]=proj(G.d,u,v,.5);goTo({x,y,z:PHONE()?Math.max(2,snapZ(G.cam.z)):Math.max(3,Math.round(G.cam.z))})}
 function zoomBy(n,at){const c0=G.anim?G.anim.to.z:G.cam.z,z=n<0&&c0<=1?fitZoom()<1?fitZoom():1:Math.max(1,Math.min(5,(c0<1?0:Math.round(c0))+n));if(z===G.cam.z)return;const s=stage(),b=G.anim?{...G.anim.to}:G.cam;let x=b.x,y=b.y;if(at){const[wx,wy]=toWorld(...at);x=wx-(at[0]-s.cx)/z;y=wy-(at[1]-s.cy)/z}goTo({x,y,z},180)}
@@ -166,7 +170,7 @@ function bindStage(){const c=cv();let d=null,wheel=0,pinch=null;const P=new Map;
     if(P.size===2){clearTimeout(d?.hold);d=null;if(G.drag){G.drag=null;redraw()}G.anim=null;const[a,b]=[...P.values()],m=[(a[0]+b[0])/2,(a[1]+b[1])/2];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,z:G.cam.z,w:toWorld(...m)};return}if(P.size>2)return;d={p,h,cam:{...G.cam},moved:false};G.anim=null;G.cam.z=snapZ(G.cam.z);d.cam.z=G.cam.z;d.mouse=e.pointerType==='mouse';if(!d.mouse&&h?.id)d.hold=setTimeout(lift,420)});
   c.addEventListener('pointermove',e=>{const p=pt(e);if(P.has(e.pointerId))P.set(e.pointerId,p);
     if(pinch){if(P.size<2)return;const[a,b]=[...P.values()],m=[(a[0]+b[0])/2,(a[1]+b[1])/2],s=stage(),z=Math.max(fitZoom(),Math.min(5,pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d));G.cam={z,x:pinch.w[0]-(m[0]-s.cx)/z,y:pinch.w[1]-(m[1]-s.cy)/z};clampCam();return frame()}
-    if(!d){const h=hit(...p);if(JSON.stringify(h)!==JSON.stringify(G.hover)){G.hover=h;c.style.cursor=h?'pointer':'grab';c.title=h?.bay!=null&&!parked().some(q=>q.slot===h.bay)?'Empty bay '+(h.bay+1)+': click to add a vehicle':'';redraw()}return}
+    if(!d){const h=hit(...p);if(JSON.stringify(h)!==JSON.stringify(G.hover)){G.hover=h;c.style.cursor=h?'pointer':'grab';c.title=h?.bay!=null&&!parked().some(q=>q.slot===h.bay)?G.dream?'Empty place: click to add a dream car':'Empty bay '+(h.bay+1)+': click to add a vehicle':'';redraw()}return}
     const dx=p[0]-d.p[0],dy=p[1]-d.p[1];if(!d.moved&&Math.hypot(dx,dy)<6)return;d.moved=true;clearTimeout(d.hold);
     if(d.h?.id&&(d.mouse||d.lift)){const[wx,wy]=toWorld(...p);G.drag={id:d.h.id,moved:true,wx,wy,slot:bayAt(wx,wy)};c.style.cursor='grabbing';redraw()}else{const k=pxScale()/dpr();G.cam.x=d.cam.x-dx/k;G.cam.y=d.cam.y-dy/k;clampCam();c.style.cursor='grabbing';frame()}});
   const end=e=>{P.delete(e.pointerId);if(pinch){if(!P.size){pinch=null;goTo({z:snapZ(G.cam.z)},120)}return}if(!d)return;clearTimeout(d.hold);const q=d,g=G.drag;d=null;G.drag=null;c.style.cursor='grab';if(g){if(e.type==='pointerup'&&g.slot!=null)moveTo(g.id,g.slot);redraw()}else if(!q.moved&&e.type==='pointerup'){if(q.h?.id)selectVehicle(q.h.id);else if(!ui.sel&&poke(...toWorld(...q.p)));else if(q.h?.bay!=null&&!parked().some(p=>p.slot===q.h.bay)&&!ui.sel)openAdd(q.h.bay);else closePanel()}};

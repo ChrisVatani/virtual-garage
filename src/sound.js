@@ -10,7 +10,7 @@ const FXS={
  tick:(a,o,t)=>blip(a,o,t,880,.05,{vol:.022,to:760}), save:(a,o,t)=>{blip(a,o,t,660,.12);blip(a,o,t+.07,990,.2)}, undo:(a,o,t)=>{blip(a,o,t,620,.1);blip(a,o,t+.07,415,.18)},
  bad:(a,o,t)=>blip(a,o,t,190,.24,{vol:.08,to:130}), hi:(a,o,t)=>{blip(a,o,t,520,.09,{vol:.05,to:780});blip(a,o,t+.09,780,.14,{vol:.05,to:1040})},
  door:(a,o,t)=>{for(let i=0;i<9;i++){blip(a,o,t+i*.075,92+i%2*12,.07,{vol:.05});hiss(a,o,t+i*.075,.05,.02,900)}blip(a,o,t+.72,120,.25,{vol:.09,to:62})},
- badge:(a,o,t)=>[523,659,784,1047].forEach((f,i)=>blip(a,o,t+i*.1,f,.3,{vol:.04})), cheer:(a,o,t)=>[392,523,659,784].forEach((f,i)=>blip(a,o,t+i*.08,f,.22,{vol:.035})),
+ badge:(a,o,t)=>[523,659,784,1047].forEach((f,i)=>blip(a,o,t+i*.1,f,.3,{vol:.04})), fanfare:(a,o,t)=>[[0,392,.14],[.15,523,.14],[.3,659,.14],[.45,784,.34],[.82,659,.14],[.98,784,.9],[.98,523,.9],[.98,1047,.9]].forEach(([d,f,l])=>blip(a,o,t+d,f,l,{vol:.034})), cheer:(a,o,t)=>[392,523,659,784].forEach((f,i)=>blip(a,o,t+i*.08,f,.22,{vol:.035})),
  clink:(a,o,t)=>{blip(a,o,t,1870,.09,{vol:.025,type:'sine'});blip(a,o,t+.01,2640,.06,{vol:.014,type:'sine'})}, tap:(a,o,t)=>{blip(a,o,t,240,.07,{vol:.035,to:150});hiss(a,o,t,.03,.018,1900)},
  ratchet:(a,o,t)=>{for(let i=0;i<6;i++){hiss(a,o,t+i*.055,.022,0.072,2300,2.5);blip(a,o,t+i*.055,1250,.02,{vol:0.014,type:'sine'})}}, roll:(a,o,t)=>{hiss(a,o,t,.8,0.078,420,.7);for(let i=0;i<5;i++)blip(a,o,t+.05+i*.14,120,.04,{vol:0.036,to:90})},
  scribble:(a,o,t)=>[0,.11,.19,.33,.42].forEach((d,i)=>hiss(a,o,t+d,.07,0.042+.012*(i%2),2700,1.6)), mug:(a,o,t)=>{blip(a,o,t,1150,.10,{vol:.018,type:'sine'});blip(a,o,t,310,.08,{vol:.03})}, crate:(a,o,t)=>{blip(a,o,t,130,.13,{vol:.055,to:75});hiss(a,o,t,.05,.016,800)},

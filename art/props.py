@@ -177,7 +177,55 @@ def low(side,k):   # low platform lift, one side: beam under the sill, two paral
 for _k in range(1,5): globals()[f'lowf{_k}']=lambda k=_k:low(-1,k); globals()[f'lown{_k}']=lambda k=_k:low(1,k)
 def table():   # motorcycle table lift
     return [B_((0,0,.62),(1.08,.30,.045),pick('red',(lambda p,n:(n[2]>.7)&(abs(p[1])<.2),'trim'))),B_((0,0,.05),(.80,.28,.05),'trim')]+[C_((-.6,s*.22,.10),(.6,s*.22,.58),.035,'steel') for s in(-1,1)]+[C_((.6,s*.22,.10),(-.6,s*.22,.58),.035,'steel') for s in(-1,1)]+[B_((-1.12,0,.72),(.04,.13,.10),'yellow')]
-NEW=dict(vending=(64,88),arcade=(56,84),sofa=(84,64),coffee=(64,68),engine=(64,68),changer=(60,72),washer=(64,72),welder=(56,72),crane=(76,88),plant=(48,68),exting=(28,68),clock=(32,72),neon=(80,88),trophy=(56,80),flag=(60,84),poster2=(44,80),blueprint=(60,84),window=(60,84),mop=(48,68),cat=(40,36),cat1=(40,36),cones=(48,40),post_l=(72,92),post_r=(72,92),table=(100,72),**{f'low{s}{k}':(84,72) for s in 'fn' for k in range(1,5)})
+# ---------- the dream garage: a showroom, so few pieces and clean lines
+def lounge():
+    T=[B_((.02,0,.30),(.42,.98,.10),'cream',.05),B_((.34,0,.56),(.10,.98,.26),'cream',.06),B_((0,-.92,.46),(.40,.08,.17),'cream',.05),B_((0,.92,.46),(.40,.08,.17),'cream',.05)]
+    T+=[B_((-.04,y,.44),(.33,.40,.07),'cream',.05) for y in(-.42,.42)]+[B_((.17,-.55,.62),(.06,.18,.14),'walnut',.05),B_((.17,.55,.62),(.06,.18,.14),'gold',.05)]
+    return T+[(lambda p:cap((abs(p[0]),abs(p[1]),p[2]),(.30,.84,.0),(.30,.84,.22),.028),const('gold'))]
+def ltable(): return [disc((0,0,.40),.44,.03,'lamp'),disc((0,0,.36),.40,.015,'gold'),C_((0,0,.04),(0,0,.36),.045,'gold'),disc((0,0,.02),.24,.02,'gold'),B_((-.08,-.10,.455),(.13,.17,.02),'walnut'),B_((-.06,-.08,.49),(.11,.14,.015),'red'),(lambda p:ell(p,(.12,.20,.50),(.07,.07,.08)),const('trim'))]
+def vitrine():
+    fr=lambda p:np.maximum(np.maximum(abs(p[0])-.30,abs(p[1])-.52),abs(p[2]-1.10)-.66)
+    edge=lambda p:np.maximum(fr(p),-np.minimum(np.minimum(np.maximum(.27-abs(p[0]),.49-abs(p[1])),np.maximum(.27-abs(p[0]),.63-abs(p[2]-1.10))),np.maximum(.49-abs(p[1]),.63-abs(p[2]-1.10)))*-1)
+    T=[B_((0,0,.22),(.32,.54,.22),pick('walnut',(lambda p,n:abs(p[2]-.40)<.02,'gold')),.01),B_((0,0,1.10),(.28,.50,.012),'steel'),B_((0,0,1.78),(.32,.54,.03),'gold',.01),B_((.27,0,1.10),(.012,.50,.66),'glass')]
+    T+=[(lambda p:box((abs(p[0]),abs(p[1]),p[2]),(.29,.51,1.10),(.02,.02,.66)),const('gold'))]
+    T+=[(lambda p:ell(p,(0,-.22,.62),(.15,.15,.16)),pick('red',(lambda p,n:(abs(p[2]-.63)<.05)&(n[0]<-.3),'dark'))),B_((0,.24,.50),(.10,.14,.03),'trim'),B_((0,.24,.58),(.07,.12,.05),'blue',.03)]
+    T+=[C_((0,-.24,1.14),(0,-.24,1.28),.025,'gold'),(lambda p:ell(p,(0,-.24,1.38),(.10,.10,.11)),const('gold')),(lambda p:ell(p,(0,.22,1.27),(.15,.15,.16)),pick('lamp',(lambda p,n:(abs(p[2]-1.28)<.05)&(n[0]<-.3),'dark')))]
+    return T
+def planter():
+    T=[(lambda p:np.maximum(np.maximum(abs(p[0]),abs(p[1]))-.19-.03*np.clip(p[2]/.6,0,1),abs(p[2]-.32)-.32),pick('cream',(lambda p,n:abs(p[2]-.06)<.03,'gold'),(lambda p,n:n[2]>.7,'tan')))]
+    for i in range(12):
+        a=i*2.4; r=.10+.030*i; h=1.95-.085*i; T.append((lambda p,a=a,r=r,h=h:cap(p,(np.cos(a)*.05,np.sin(a)*.05,.62),(np.cos(a)*r,np.sin(a)*r,h),.055,.022),const('green')))
+    return T
+def frame(w,h,fn):
+    def m(p,n,px):
+        y,z=p[1],p[2]-1.85; o=np.full(y.shape,M['gold']); i=(n[0]<-.6)&(abs(y)<w-.05)&(abs(z)<h-.05); o[i]=M['cream']; fn(o,i&(abs(y)<w-.11)&(abs(z)<h-.11),y,z); return o
+    return [(lambda p:box(p,(.05,0,1.85),(.02,w,h),.004),m)]
+def art1():
+    def f(o,i,y,z):
+        o[i&(np.hypot(y-.18,z-.10)<.22)]=M['red']; o[i&(z<-.10+.10*np.sin(y*3+.6))]=M['blue']; o[i&(z<-.26+.06*np.sin(y*5))]=M['trim']
+    return frame(.80,.52,f)
+def art2():
+    def f(o,i,y,z):
+        L=line(y,z,[(-.46,-.10),(-.40,.02),(-.16,.06),(-.02,.18),(.22,.18),(.36,.04),(.46,0),(.46,-.10)],.045)
+        for a in(-.28,.30): L|=np.hypot(y-a,z+.10)<.085
+        o[i&L]=M['trim']; o[i&(abs(z+.25)<.015)]=M['gold']
+    return frame(.62,.42,f)
+def sculpt():
+    return [B_((0,0,.40),(.20,.20,.40),pick('cream',(lambda p,n:abs(p[2]-.05)<.03,'gold')),.01),(lambda p:np.sqrt((np.hypot(p[1]*.96+p[0]*.28,p[2]-1.14)-.24)**2+(p[0]*.96-p[1]*.28)**2)-.055,const('gold')),C_((0,0,.80),(0,0,.90),.05,'gold')]
+def flamp():
+    T=[disc((.10,0,.03),.20,.03,'trim')]; P_=[(.10,.0,.05),(.12,0,1.30),(.05,0,1.75),(-.14,0,2.02),(-.42,0,2.08),(-.62,0,1.94)]
+    for a,b in zip(P_[:-1],P_[1:]): T.append(C_(a,b,.024,'gold'))
+    return T+[(lambda p:np.maximum(ell(p,(-.62,0,1.82),(.22,.22,.18)),1.76-p[2]),const('trim')),disc((-.62,0,1.75),.18,.02,'lamp')]
+def bow(c='red'):   # loops spread left and right as seen on screen
+    T=[(lambda p:ell(p,(-.05,.05,.17),(.11,.11,.10)),const(c))]
+    for s in(-1,1):
+        def loop(p,s=s):
+            a=(p[0]+p[1])*.7071; b=(p[1]-p[0])*.7071; X=a-s*.27; Z=p[2]-.27; u=X*.9+Z*.42*s; w=Z*.9-X*.42*s
+            return np.maximum(ell((u,b,w),(0,0,0),(.27,.12,.16)),-ell((u-s*.03,b-.10,w),(0,0,0),(.15,.12,.07)))
+        T+=[(loop,const(c)),(lambda p,s=s:cap(p,(0,0,.12),(s*.17-.05,s*.17+.05,-.14),.055),const(c))]
+    return T
+def bowg(): return bow('gold')
+NEW=dict(vending=(64,88),arcade=(56,84),sofa=(84,64),coffee=(64,68),engine=(64,68),changer=(60,72),washer=(64,72),welder=(56,72),crane=(76,88),plant=(48,68),exting=(28,68),clock=(32,72),neon=(80,88),trophy=(56,80),flag=(60,84),poster2=(44,80),blueprint=(60,84),window=(60,84),mop=(48,68),cat=(40,36),cat1=(40,36),cones=(48,40),post_l=(72,92),post_r=(72,92),table=(100,72),lounge=(88,72),ltable=(48,44),vitrine=(64,84),planter=(56,84),art1=(64,88),art2=(56,84),sculpt=(36,64),flamp=(52,84),bow=(40,44),bowg=(40,44),**{f'low{s}{k}':(84,72) for s in 'fn' for k in range(1,5)})
 ALL=dict(cabinet=(64,72),bench=(110,100),peg=(80,100),shelf=(64,84),drums=(56,52),poster=(44,80),tires=(56,56),wheels=(72,96),compressor=(56,52),jack=(48,44),**NEW)
 globals()['jack']=lift
 def go(k):

@@ -6,7 +6,7 @@ for p in sorted(glob.glob('assets/*/*/*.png')+glob.glob('assets/props/*.png')):
     s=p.split('/'); A[{'vehicles':'v','crew':'crew_'}.get(s[1],'p_')+s[2]+'/'+s[3][:-4] if len(s)==4 else 'prop/'+s[2][:-4]]=b(p,'image/png')
 F=''.join(f"@font-face{{font-family:{n};font-weight:{w};src:url({b('assets/fonts/'+f,'font/woff2')}) format('woff2')}}" for n,w,f in[('Barlow',400,'barlow-latin-400-normal.woff2'),('Barlow',500,'barlow-latin-500-normal.woff2'),('Barlow',600,'barlow-latin-600-normal.woff2'),('Silkscreen',400,'silkscreen-latin-400-normal.woff2')])
 h=r('index.html')
-for k,v in(('/*FONTS*/',F),('/*CSS*/',r('style.css')),('/*ASSETS*/',json.dumps(A)),('/*JS*/',"'use strict';\n"+r('specs.js')+r('core.js')+r('garage.js')+r('sound.js')+r('crew.js')+r('pages.js')+r('ui.js'))): h=h.replace(k,v,1)
+for k,v in(('/*FONTS*/',F),('/*CSS*/',r('style.css')),('/*ASSETS*/',json.dumps(A)),('/*JS*/',"'use strict';\n"+r('specs.js')+r('core.js')+r('garage.js')+r('dream.js')+r('sound.js')+r('crew.js')+r('pages.js')+r('ui.js'))): h=h.replace(k,v,1)
 open('virtual-garage.html','w',encoding='utf8').write(h); print(len(h)//1024,'KB',len(A),'images')
 # ---------- web version (docs/, served by GitHub Pages): same page plus install + offline support
 import hashlib

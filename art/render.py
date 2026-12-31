@@ -46,7 +46,8 @@ P=dict(
  red=['#4f0d18','#7d1522','#b41f2c','#e0393e','#ff7a6b'], gold=['#5b3d16','#8a6120','#b98a34','#dcb257','#f6dc93'],
  steel=['#6d7f8c','#93a6b1','#b4c6cf','#ccdbe1','#e6f0f2'], blue=['#26357a','#3450a4','#4a70cc','#5f9be0','#8cc8f0'], yellow=['#7a5f14','#b08c1c','#dcb928','#f2dc48','#fbf08e'], peg=['#6b5a48','#93805f','#b5a27c','#c9b890','#dccfa9'],
  dark=['#060609','#0b0b10','#101017','#16161f','#1e1e29'], tan=['#3b241c','#5a382a','#7c503a','#9c6c4f','#bd8e6d'],
- skin=['#6e3b2a','#96563c','#c07a54','#dc9c72','#f0bd94'], green=['#1f3d2b','#2f5c38','#478246','#6ba855','#9bd070'], neon=['#d9468f','#f0609f','#ff86b4','#ffb0cd','#ffe0ec'])
+ skin=['#6e3b2a','#96563c','#c07a54','#dc9c72','#f0bd94'], green=['#1f3d2b','#2f5c38','#478246','#6ba855','#9bd070'], neon=['#d9468f','#f0609f','#ff86b4','#ffb0cd','#ffe0ec'],
+ cream=['#8b7f70','#b3a795','#d6ccba','#ebe4d6','#fbf7ee'], walnut=['#34211a','#4e3226','#6d4835','#8a5f46','#a97c5d'])
 M={'paint':0}; 
 for i,k in enumerate(P): M[k]=i+1
 RAMP=np.zeros((len(P)+1,5,3),np.uint8)

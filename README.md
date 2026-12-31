@@ -15,3 +15,11 @@ Garages and parking: each vehicle belongs to a garage (`room` on its parking rec
 The living garage (`src/crew.js`): mechanics find their way over the floor around the vehicles, one more for every size the room grows (12 at most). An open or in-progress repair puts the vehicle on the lift. `kindOf()` picks the sign and effect from the words in a repair or service. Settings > Garage scene has three levels, and the scene stays still when the device asks for less motion. It paces itself to about a tenth of the device's time. `src/pages.js` holds the Records pages, achievements, collection breakdown.
 
 Sound (`src/sound.js`) is synthesized in the browser, with no audio files. It is off until the speaker button in the garage or Settings turns it on, and it stops while the app is in the background. `composeBar()` writes the music: the same bar number always gives the same notes.
+
+## My Dream Garage
+
+Cars you want one day, in their own showroom (`src/dream.js`). Each has a price and a list of planned mods with prices, and the budget adds them up per currency. They are kept in a separate store (`dreams`), so they never touch the real garage's counts, records, spending, reminders or achievements. Backups include them. "Bought it" creates a fresh real car without the mods or prices and can be undone.
+
+## Change from stock
+
+There is no rating. A logged result is compared with the factory figures the owner entered or picked (`fromStock()` in `src/core.js`).

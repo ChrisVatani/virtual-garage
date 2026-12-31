@@ -1,5 +1,5 @@
 /* ---------- core: pure logic, no DOM ---------- */
-const APP='virtual-garage', SCHEMA=1, KM_PER_MI=1.609344, MAX_FILE=10*1024*1024;
+const APP='virtual-garage', SCHEMA=2, KM_PER_MI=1.609344, MAX_FILE=10*1024*1024;
 const CATALOG=[
 ['01','BMW','M3','E30','sedan'],['02','BMW','M3','E36','sedan'],['03','BMW','M3','E46','sedan'],['04','BMW','M3','E92','sedan'],['05','BMW','M3','F80','sedan'],['06','BMW','M3','G80','sedan'],['07','BMW','M4','G82','sedan'],['08','BMW','M4','F82','sedan'],
 ['09','Porsche','911 GT3','992','sports'],['10','Porsche','911 Turbo S','992','sports'],['11','Porsche','911 GT3 RS','992','sports'],['12','Honda','Civic Type R','FL5','hatch'],['13','Mercedes-AMG','G 63','G-Class','suv'],['14','Tesla','Model 3','','sedan'],['15','Toyota','GR Yaris','','hatch'],['16','Toyota','GR Supra','','sports'],['17','Toyota','Fortuner','','suv'],['18','Toyota','Alphard','','suv'],['19','Ferrari','812 Superfast','','sports'],['20','Mercedes-AMG','GT R','2020','sports'],
@@ -97,11 +97,12 @@ function checkBackup(b){
   if(!d.settings||typeof d.settings!=='object') return 'The backup is incomplete: "settings" is missing.';
   const ids=new Set(d.vehicles.map(v=>v&&v.id)); if(ids.size!==d.vehicles.length||ids.has(undefined)) return 'The backup contains duplicate or unnamed vehicles.';
   for(const v of d.vehicles) if((v.catalogId&&!CAT[v.catalogId])||(!v.catalogId&&!(v.custom&&BODIES[v.custom.body]))||!/^#[0-9a-f]{6}$/i.test(v.color)||(v.rim!=null&&!/^#[0-9a-f]{6}$/i.test(v.rim))||!STATUS[v.status]||!okFactory(v.factory)) return 'The backup contains a vehicle this version cannot read.';
+  const okPrice=n=>n==null||typeof n==='number'&&isFinite(n)&&n>=0,hex=c=>/^#[0-9a-f]{6}$/i.test(c); if(d.dreams!==undefined&&(!Array.isArray(d.dreams)||d.dreams.some(v=>!v||!v.id||(v.catalogId?!CAT[v.catalogId]:!(v.custom&&BODIES[v.custom.body]))||!hex(v.color)||(v.rim!=null&&!hex(v.rim))||!okPrice(v.price)||!Array.isArray(v.mods)||v.mods.some(m=>!m||!m.id||typeof m.name!=='string'||!okPrice(m.price))))) return 'The backup contains a dream car this version cannot read.';
   const ev=new Set(); for(const e of d.events){ if(!ids.has(e.vehicleId)||!e.id||!validDate(e.date)||!e.data||typeof e.data!=='object'||(e.odo&&!isFinite(e.odo.km))||!okItems(e.data)) return 'The backup contains a damaged record.'; ev.add(e.id)}
   for(const x of[...d.documents,...d.alertActions,...d.parking.map(p=>({id:p.id,vehicleId:p.id}))]) if(!x.id||!ids.has(x.vehicleId)) return 'The backup contains records that belong to no vehicle.';
   for(const x of d.documents) if(typeof x.base64!=='string'||(x.eventId&&!ev.has(x.eventId))) return 'The backup contains a damaged upload.';
   return null }
-/* ---------- performance and the game rating ---------- */
+/* ---------- performance ---------- */
 /* Newest measured value per figure, the one before it, and the factory figure the owner typed in. Nothing is estimated. */
 function perfNow(v,evs){
   const F=(v.factory&&v.factory.values)||{},P=evs.filter(e=>live(e)&&e.type==='performance'&&e.data.values).sort(byNewest),o={};
@@ -110,22 +111,13 @@ function perfNow(v,evs){
   const pw=(h,w)=>h!=null&&w!=null?h/w*1000:null;
   o.pw={factory:pw(o.hp.factory,o.kg.factory),cur:pw(o.hp.cur,o.kg.cur),from:!o.hp.from||!o.kg.from?null:o.hp.from===o.kg.from?o.hp.from:'mixed'};
   return o }
-const RATE={accel:['Acceleration','t100','s to 100 km/h','a 0–100 km/h time'],handling:['Handling','lat','g cornering grip','a cornering grip figure'],braking:['Braking','brake','m from 100 km/h','a braking distance'],pw:['Power to weight','pw','hp per tonne','power and weight'],mods:['Performance mods','mods','','']};
-const WEIGHTS={accel:30,handling:25,braking:15,pw:20,mods:10};
-/* Game benchmarks chosen for this app, not facts about any vehicle: [value worth 0 points, value worth 100 points], straight line between. */
-const SCALE={all:{accel:[12,2.5],handling:[.5,1.6],braking:[55,28],pw:[40,1000]},
-  sedan:{accel:[10,3],handling:[.75,1.2],braking:[45,31],pw:[80,400]},sports:{accel:[7,2.5],handling:[.9,1.6],braking:[40,28],pw:[150,550]},hatch:{accel:[10,4],handling:[.75,1.15],braking:[45,32],pw:[70,300]},suv:{accel:[13,4],handling:[.6,1],braking:[50,34],pw:[50,300]},
-  sportbike:{accel:[6,2.6],handling:[.9,1.5],braking:[48,34],pw:[200,1150]},cruiser:{accel:[8,3.5],handling:[.5,.95],braking:[55,38],pw:[100,450]}};
-const PERF_MODS=['Engine','ECU / tune','Turbo','Intake','Exhaust','Intercooler','Fuel','Drivetrain','Clutch','Differential','Quickshifter','Suspension','Brakes','Wheels / tires','Aero'];
-function rating(v,evs,set={}){
-  const p=perfNow(v,evs),mode=set.ratingMode==='all'?'all':'class',sc=SCALE[mode==='all'?'all':bodyOf(v)],W={...WEIGHTS,...set.weights};
-  const parts=Object.keys(RATE).map(k=>{
-    if(k==='mods'){const n=new Set(evs.filter(e=>live(e)&&e.type==='mod'&&e.data.status==='installed'&&PERF_MODS.includes(e.category)).map(e=>e.category)).size;return{k,weight:W[k],value:n,from:'count',points:Math.min(100,n*20)}}
-    const x=p[RATE[k][1]],s=sc[k];return{k,weight:W[k],value:x.cur,from:x.from,scale:s,points:x.cur==null?null:Math.round(Math.max(0,Math.min(1,(x.cur-s[0])/(s[1]-s[0])))*100)}});
-  const measured=parts.filter(x=>x.k!=='mods'&&x.points!=null&&x.weight>0),use=parts.filter(x=>x.points!=null),w=use.reduce((a,x)=>a+x.weight,0);
-  if(!measured.length||!w)return{stars:null,score:null,parts,mode,missing:4};
-  const score=use.reduce((a,x)=>a+x.points*x.weight,0)/w,missing=parts.filter(x=>x.points==null&&x.weight>0).length;
-  return{stars:Math.round(score/10)/2,score,parts,mode,missing} }
+/* How a measured figure differs from stock, in plain words. Times, distance and weight get their own wording because lower is not 'less'. */
+const n2=x=>(+x.toFixed(x<10?2:x<100?1:0)).toLocaleString('en-US');
+const STOCKW={kg:['lighter','heavier'],t100:['quicker','slower'],t200:['quicker','slower'],qm:['quicker','slower'],brake:['shorter','longer']};
+function fromStock(k,stock,now){if(stock==null||now==null)return'';const d=now-stock,u=(PERF.find(p=>p[0]===k)||[])[2],w=STOCKW[k];if(n2(Math.abs(d))==='0')return'same as stock';
+  return`${w?'':d>0?'+':'\u2212'}${n2(Math.abs(d))} ${u}${w?' '+w[d<0?0:1]:''} (${d>0?'+':'\u2212'}${n2(Math.abs(d/stock*100))}%)`}
+/* 1 better, -1 worse, 0 the same: lower is better for times, braking distance and weight */
+const better=(k,stock,now)=>stock==null||now==null||n2(Math.abs(now-stock))==='0'?0:(now<stock)===!!STOCKW[k]?1:-1;
 const okFactory=f=>f==null||(typeof f==='object'&&f.values&&typeof f.values==='object'&&Object.values(f.values).every(x=>typeof x==='number'&&isFinite(x)&&x>0));
 /* Money spent on services, repairs and modifications. Currencies are never added together; planned mods are not spending. */
 const isPlanned=e=>e.type==='mod'&&e.data.status==='planned';
@@ -157,4 +149,4 @@ function vehiclesCsv(vehicles,events,fields,unit,priv){
 /* 8 paint shades from one colour (same maths as art/render.py) */
 function paintRamp(hex){const c=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)),lum=(c[0]*.3+c[1]*.59+c[2]*.11)/255,dk=[14,12,30],hi=[255,250,240],o=[];
   for(let i=0;i<8;i++){const k=i-4.6;o.push(c.map((x,j)=>{let r;if(k<0){const f=-k/4.6*(lum<.75?.8:.56);r=x*(1-f)+dk[j]*f*(lum>.12?1:.5)}else r=x+Math.max(0,hi[j]-x)*(k/2.4)*(lum>.12?.26:.30); if(lum<=.12)r+=[20,21,28][j]*i/7;return Math.max(0,Math.min(255,r))|0}))}return o}
-if(typeof module!=='undefined')module.exports={perfNow,rating,WEIGHTS,SCALE,spend,periodStart,csv,recordsCsv,vehiclesCsv,CATALOG,byMake,serviceItems,cleanItems,checkOdo,idle,services,mileage,lastDrive,storageCheck,matches,checkBackup,addDays,daysBetween,validDate,paintRamp,toKm,fromKm,sniff,today,APP};
+if(typeof module!=='undefined')module.exports={perfNow,fromStock,better,spend,periodStart,csv,recordsCsv,vehiclesCsv,CATALOG,byMake,serviceItems,cleanItems,checkOdo,idle,services,mileage,lastDrive,storageCheck,matches,checkBackup,addDays,daysBetween,validDate,paintRamp,toKm,fromKm,sniff,today,APP};
