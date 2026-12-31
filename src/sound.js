@@ -12,10 +12,12 @@ const FXS={
  door:(a,o,t)=>{for(let i=0;i<9;i++){blip(a,o,t+i*.075,92+i%2*12,.07,{vol:.05});hiss(a,o,t+i*.075,.05,.02,900)}blip(a,o,t+.72,120,.25,{vol:.09,to:62})},
  badge:(a,o,t)=>[523,659,784,1047].forEach((f,i)=>blip(a,o,t+i*.1,f,.3,{vol:.04})), cheer:(a,o,t)=>[392,523,659,784].forEach((f,i)=>blip(a,o,t+i*.08,f,.22,{vol:.035})),
  clink:(a,o,t)=>{blip(a,o,t,1870,.09,{vol:.014,type:'sine'});blip(a,o,t+.01,2640,.06,{vol:.008,type:'sine'})}, tap:(a,o,t)=>{blip(a,o,t,240,.07,{vol:.035,to:150});hiss(a,o,t,.03,.018,1900)},
- pump:(a,o,t)=>{blip(a,o,t,150,.12,{vol:.03,to:190});hiss(a,o,t+.02,.09,.01,700)}, lift:(a,o,t)=>{blip(a,o,t,70,1.1,{vol:.05,to:98,atk:.2});hiss(a,o,t,1.1,.012,500)}, down:(a,o,t)=>hiss(a,o,t,.7,.022,1300,.6)};
+ ratchet:(a,o,t)=>{for(let i=0;i<6;i++){hiss(a,o,t+i*.055,.022,0.072,2300,2.5);blip(a,o,t+i*.055,1250,.02,{vol:0.014,type:'sine'})}}, roll:(a,o,t)=>{hiss(a,o,t,.8,0.078,420,.7);for(let i=0;i<5;i++)blip(a,o,t+.05+i*.14,120,.04,{vol:0.036,to:90})},
+ scribble:(a,o,t)=>[0,.11,.19,.33,.42].forEach((d,i)=>hiss(a,o,t+d,.07,0.042+.012*(i%2),2700,1.6)), mug:(a,o,t)=>{blip(a,o,t,1150,.10,{vol:.018,type:'sine'});blip(a,o,t,310,.08,{vol:.03})}, crate:(a,o,t)=>{blip(a,o,t,130,.13,{vol:.055,to:75});hiss(a,o,t,.05,.016,800)},
+ arcade:(a,o,t)=>[660,880,740,1100].forEach((f,i)=>blip(a,o,t+i*.09,f,.06,{type:'square',vol:0.024,cut:1600})), hum:(a,o,t)=>{blip(a,o,t,82,1.3,{vol:.05,to:104,atk:.25});hiss(a,o,t,1.3,.01,380)}, lift:(a,o,t)=>{blip(a,o,t,70,1.1,{vol:.05,to:98,atk:.2});hiss(a,o,t,1.1,.012,500)}, down:(a,o,t)=>hiss(a,o,t,.7,.022,1300,.6)};
 function snd(n){if(!S.set.sound||document.hidden)return;try{const a=audio();FXS[n](a,FX,a.currentTime+.01)}catch{}}
 /* workshop noises: at most one every 1.6 seconds however many mechanics there are */
-let amb=0;function crewSnd(n,chance=1){if(!S.set.sound||performance.now()<amb||Math.random()>chance)return;amb=performance.now()+1600;snd(n)}
+let amb=0;function crewSnd(n,chance=1,now=false){if(!S.set.sound||!now&&performance.now()<amb||Math.random()>chance)return;amb=performance.now()+1600;snd(n)}
 /* ---------- background music ---------- slow, soft arcade tune. composeBar is pure: the same bar number always gives the same notes. */
 const BPM=74,STEP=60/BPM/4,CH=[[41,57,60,64,67],[40,55,59,62,67],[38,53,57,60,64],[36,52,55,59,64],[41,57,60,64,69],[43,55,59,62,64],[45,57,60,64,67],[45,55,60,64,67]],PENTA=[72,74,76,79,81,84],hz=n=>440*2**((n-69)/12);
 const PAT=[[0,3,6,10,13],[0,3,6,8,11,14],[2,5,8,11,14],[0,4,7,10,12]];

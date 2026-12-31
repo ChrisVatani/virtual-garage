@@ -168,9 +168,16 @@ def post(s):
     return [B_((0,y,1.25),(.13,.10,1.25),pick('blue',(lambda p,n:abs(p[1])<.02,'trim')),.02),B_((0,y,.03),(.26,.18,.03),'trim'),B_((0,s*.10,1.22),(.16,.06,.16),'yellow',.02),C_((-.05,s*.14,1.20),(-.75,s*.62,1.24),.05,'yellow'),C_((.05,s*.14,1.20),(.75,s*.62,1.24),.05,'yellow'),disc((-.75,s*.62,1.28),.09,.03,'trim'),disc((.75,s*.62,1.28),.09,.03,'trim'),B_((0,y,2.52),(.15,.12,.03),'yellow')]
 def post_l(): return post(1)
 def post_r(): return post(-1)
+def low(side,k):   # low platform lift, one side: beam under the sill, two parallel swing arms, foot plates. k = 1..4, how far up
+    z=.60*k/4; y=side*.76; r=.62; dx=np.sqrt(max(r*r-(z-.06)**2,0)); T=[(lambda p:box(p,(0,y,z),(.98,.075,.05),.015),lambda p,n,px:np.where(abs(p[0])>.90,M['yellow'],M['steel']))]
+    for x in(-.80,.80):
+        a=(x+dx*.5,y,.06); b=(x-dx*.5,y,z)
+        T+=[(lambda p,a=a,b=b:cap(p,a,b,.078),const('blue')),(lambda p,a=a:box(p,(a[0],y,.025),(.19,.14,.03),.01),const('carbon')),(lambda p,a=a:cyl(p,(a[0],y,.07),.06,.10),const('chrome'))]
+    return T
+for _k in range(1,5): globals()[f'lowf{_k}']=lambda k=_k:low(-1,k); globals()[f'lown{_k}']=lambda k=_k:low(1,k)
 def table():   # motorcycle table lift
     return [B_((0,0,.62),(1.08,.30,.045),pick('red',(lambda p,n:(n[2]>.7)&(abs(p[1])<.2),'trim'))),B_((0,0,.05),(.80,.28,.05),'trim')]+[C_((-.6,s*.22,.10),(.6,s*.22,.58),.035,'steel') for s in(-1,1)]+[C_((.6,s*.22,.10),(-.6,s*.22,.58),.035,'steel') for s in(-1,1)]+[B_((-1.12,0,.72),(.04,.13,.10),'yellow')]
-NEW=dict(vending=(64,88),arcade=(56,84),sofa=(84,64),coffee=(64,68),engine=(64,68),changer=(60,72),washer=(64,72),welder=(56,72),crane=(76,88),plant=(48,68),exting=(28,68),clock=(32,72),neon=(80,88),trophy=(56,80),flag=(60,84),poster2=(44,80),blueprint=(60,84),window=(60,84),mop=(48,68),cat=(40,36),cat1=(40,36),cones=(48,40),post_l=(72,92),post_r=(72,92),table=(100,72))
+NEW=dict(vending=(64,88),arcade=(56,84),sofa=(84,64),coffee=(64,68),engine=(64,68),changer=(60,72),washer=(64,72),welder=(56,72),crane=(76,88),plant=(48,68),exting=(28,68),clock=(32,72),neon=(80,88),trophy=(56,80),flag=(60,84),poster2=(44,80),blueprint=(60,84),window=(60,84),mop=(48,68),cat=(40,36),cat1=(40,36),cones=(48,40),post_l=(72,92),post_r=(72,92),table=(100,72),**{f'low{s}{k}':(84,72) for s in 'fn' for k in range(1,5)})
 ALL=dict(cabinet=(64,72),bench=(110,100),peg=(80,100),shelf=(64,84),drums=(56,52),poster=(44,80),tires=(56,56),wheels=(72,96),compressor=(56,52),jack=(48,44),**NEW)
 globals()['jack']=lift
 def go(k):

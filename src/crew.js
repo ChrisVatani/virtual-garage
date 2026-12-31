@@ -57,21 +57,21 @@ function route(a,z){const{nu,nv,b}=G.grid,id=(u,v)=>Math.floor(u/CELL)*nv+Math.f
 const STATION={bench:['work','bang'],cabinet:['work','note'],shelf:['note'],coffee:['mug'],vending:['mug'],engine:['work'],changer:['work'],washer:['work'],welder:['note'],sofa:['mug','dance'],arcade:['work','dance'],plant:['dance']};
 function carJobs(p){const b=slotUV(p.slot),f=footprint(p),lf=lifted(p.v.id),cu=(f[0]+f[1])/2,cv=(f[2]+f[3])/2,m=.42,w=b.dir==='u'?.55:.2;
   return[[f[1]+m,cv+.1],[cu+(b.dir==='u'?1.3:0),f[3]+m],[cu-(b.dir==='u'?1.3:0),f[3]+m],[f[0]-m,cv],[cu,f[2]-m]].filter(q=>G.grid.free(...q)).map(at=>({id:p.v.id,at,look:Math.abs(at[0]-cu)/(f[1]-f[0])>Math.abs(at[1]-cv)/(f[3]-f[2])?[cu-at[0],0]:[0,cv-at[1]],pose:lf?['up']:['kneel','note'],lift:lf})).map(j=>!lf&&probs(p.v.id).some(q=>q.k==='body'||q.k==='noise')?{...j,pose:['bang','note']}:j)}
-/* Under a car: only from its open side, between the wheels, and only after a floor jack has raised it onto stands. */
-const JACK=13,JT=[0,16,25,95,104,120];
+/* Under a car: only from its open side, between the wheels, and only after a low platform lift has raised it. */
+const JACK=10,JT=[0,16,25,95,104,120];
 function jackJob(p){if(!lively()||lifted(p.v.id)||isBike(bodyOf(p.v)))return null;const b=slotUV(p.slot),f=footprint(p),at=b.dir==='u'?[(f[0]+f[1])/2,f[3]+.42]:[f[1]+.42,(f[2]+f[3])/2];return G.grid.free(...at)?{id:p.v.id,at,look:b.dir==='u'?[0,-1]:[-1,0],pose:['under']}:null}
 const lying=m=>m.pose==='under'&&!m.path&&m.k>=JT[1]&&m.k<JT[4];
 /* how far (metres) the creeper has rolled in */
 const rollIn=m=>.98*Math.max(0,Math.min(1,(m.k-JT[1])/(JT[2]-JT[1]),(JT[4]-m.k)/(JT[4]-JT[3])));
 function jackStep(dt){const J=G.jk||={},want=new Set((G.crew||[]).filter(m=>m.pose==='under'&&!m.path&&m.k<JT[4]).map(m=>m.job?.id));for(const id of new Set([...Object.keys(J),...want])){if(!id)continue;const v=(J[id]||0)+(want.has(id)?1:-1)*dt/100*1.1;if(v<=0)delete J[id];else J[id]=Math.min(JACK,v)}}
-/* the floor jack and the two stands on the open side, drawn before the car so its sill covers their tops */
-function drawJack(x,p,d){const b=slotUV(p.slot),f=footprint(p),on=b.dir==='u',cu=(f[0]+f[1])/2,cv=(f[2]+f[3])/2,h=Math.round(p.jk);if(h>=JACK)for(const a of[-.74,.74]){const[X,Y]=(on?proj(d,cu+a,f[3]-.3):proj(d,f[1]-.3,cv+a)).map(Math.round);x.fillStyle='#17121f';x.fillRect(X-4,Y-1,9,3);x.fillRect(X-2,Y-h-13,5,h+13);x.fillStyle='#dcb928';x.fillRect(X-3,Y-1,7,1);x.fillRect(X-1,Y-h-13,3,h+12)}if(!(G.crew||[]).some(m=>lying(m)&&m.job?.id===p.v.id))drawProp(x,d,'jack',on?cu+.1:f[1]+.02,on?f[3]+.02:cv+.1,!on)}
+/* a low platform lift: far beam, then the mechanic, then the near beam, then the car on top */
+function drawJack(x,p,d,side){const b=slotUV(p.slot),k=Math.max(1,Math.min(4,Math.round(p.jk/JACK*4)));drawProp(x,d,'low'+side+k,b.u,b.v,b.dir==='v')}
 function pickJob(m){const L=parked(),busy=new Set(G.crew.filter(c=>c!==m).map(c=>c.job?.id)),ok=l=>l.filter(j=>!busy.has(j.id)&&j.id!==m.job?.id),any=l=>l[Math.floor(Math.random()*l.length)],car=ok(L.map(p=>({id:p.v.id,p})));
   const up=car.filter(c=>lifted(c.id)),bad=car.filter(c=>probs(c.id).length),r=Math.random();let c=up.length&&r<.6?any(up):bad.length&&r<.75?any(bad):r<.45&&car.length?any(car):null;
   if(c){const jj=Math.random()<.4&&jackJob(c.p);if(jj)return jj;const j=carJobs(c.p);if(j.length)return j[lifted(c.id)||Math.random()<.6?0:Math.floor(Math.random()*j.length)]}
   const st=ok(G.props.filter(q=>STATION[q[0]]).map(([n,u,v,fl])=>({id:n+u+v,at:fl?[u,1.35]:[1.35,v],look:fl?[0,-1]:[-1,0],pose:STATION[n],carry:n==='shelf'||n==='cabinet'})).filter(q=>G.grid.free(...q.at)));return any(st)||null}
 function startJob(m,now){const j=pickJob(m);if(!j){m.until=now+2500;m.pose='stand';return}const path=route([m.u,m.v],j.at);if(!path){m.until=now+1500;m.pose='stand';return}m.carry=!!m.job?.carry&&!j.carry;m.job=j;m.path=path;m.pose=m.carry?'carry':'walk'}
-const atJob=(m,now)=>{m.path=null;m.face=faceTo(...m.job.look);m.pose=m.job.pose[Math.floor(Math.random()*m.job.pose.length)];m.k=0;m.until=m.pose==='under'?Infinity:now+5000+Math.random()*7000;m.emo=probs(m.job.id).length?'!':'';m.t0=m.f};
+const atJob=(m,now)=>{if(m.path&&m.carry)crewSnd('crate');m.path=null;m.face=faceTo(...m.job.look);m.pose=m.job.pose[Math.floor(Math.random()*m.job.pose.length)];m.k=0;m.until=m.pose==='under'?Infinity:now+5000+Math.random()*7000;m.emo=probs(m.job.id).length?'!':'';m.t0=m.f};
 /* everyone jumps when a repair is finished, and a tapped mechanic waves */
 function act(m,pose,ms){m.path=null;m.job=null;m.carry=false;m.pose=pose;m.face=['iso','isoF'][m.i%2];m.emo=pose==='wave'?'hi':'star';m.t0=m.f;m.until=performance.now()+ms}
 function poke(x,y){if(!lively())return false;const d=G.d,c=(G.crew||[]).map(m=>[m,...proj(d,m.u,m.v)]).filter(([,a,b])=>Math.abs(x-a)<11&&y>b-46&&y<b+5).sort((a,b)=>b[2]-a[2])[0];if(!c)return false;act(c[0],'wave',2200);snd('hi');return true}
@@ -85,10 +85,13 @@ const crewOn=()=>lively()&&ui.view==='garage'&&!document.hidden&&!document.query
 /* Paces itself: a frame may use about a tenth of the time, so a slow phone gets fewer frames instead of a warm battery. */
 let crewT=0,crewMs=8,crewLast=0;const crewGap=()=>Math.max(100,Math.min(450,crewMs*9));
 function crewLoop(){if(crewT||!crewOn())return;crewT=setTimeout(()=>{crewT=0;if(!crewOn())return;const now=performance.now(),dt=Math.min(500,now-crewLast);crewLast=now;crewStep(now,dt);G.dirty=true;if(!raf)G.quiet=true;requestAnimationFrame(()=>{const a=performance.now();setTimeout(()=>{crewMs=crewMs*.8+(performance.now()-a)*.2;crewLoop()})});frame()},crewGap())}
-function crewStep(now,dt=100){G.f=(G.f||0)+1;if(G.cheer){G.cheer=false;snd('cheer');for(const m of G.crew||[])act(m,'cheer',2800)}jackStep(dt);for(const m of G.crew||[]){m.f++;m.k=(m.k||0)+dt/100;if(S.set.sound&&!m.path)workSnd(m);if(m.pose==='under'&&!m.path&&m.k>JT[5]){m.pose='stand';m.until=now}
+function crewStep(now,dt=100){G.f=(G.f||0)+1;if(G.cheer){G.cheer=false;snd('cheer');for(const m of G.crew||[])act(m,'cheer',2800)}jackStep(dt);for(const m of G.crew||[]){m.f++;m.k=(m.k||0)+dt/100;if(S.set.sound&&!m.path)workSnd(m,dt);if(m.pose==='under'&&!m.path&&m.k>JT[5]){m.pose='stand';m.until=now}
   if(m.path){let left=dt/1000;while(left>0&&m.path.length){const[u,v]=m.path[0],du=u-m.u,dv=v-m.v,d=Math.abs(du)+Math.abs(dv);if(d<=left){m.u=u;m.v=v;left-=d;m.path.shift();if(d>.001)m.face=faceTo(du,dv)}else{if(Math.abs(du)>.001){const s=Math.min(left,Math.abs(du));m.u+=Math.sign(du)*s;left-=s;m.face=faceTo(du,0)}else{m.v+=Math.sign(dv)*left;left=0;m.face=faceTo(0,dv)}}}if(!m.path.length)atJob(m,now)}
   else if(now>m.until)startJob(m,now)}}
-const workSnd=m=>{if(m.pose==='bang'){if(m.f%8===5)crewSnd('tap',.6)}else if(m.pose==='work'||m.pose==='up'){if(m.f%8===1)crewSnd('clink',.22)}else if(m.pose==='under'){if(m.k<JACK&&m.f%5===1)crewSnd('pump');else if(m.k>=JT[4]&&m.k<JT[4]+2)crewSnd('down');else if(lying(m)&&m.f%16===1)crewSnd('clink',.3)}};
+/* the sound that fits what the mechanic is doing on this frame; pass: a moment in the lift job has just gone by */
+const TOOL={bang:[8,5,'tap',.6],up:[24,9,'ratchet',.6],kneel:[24,5,'clink',.4],note:[30,8,'scribble',.6],mug:[28,0,'mug',.5]};
+function workSnd(m,dt){const pass=t=>m.k>=t&&m.k-dt/100<t;if(m.pose==='under'){if(pass(.5))crewSnd('hum',1,true);else if(pass(JT[1])||pass(JT[3]))crewSnd('roll',1,true);else if(pass(JT[4]))crewSnd('down',1,true);else if(lying(m)&&m.f%22===1)crewSnd(m.f%44===1?'ratchet':'clink',.6)}
+  else if(m.pose==='work'){if(m.f%24===9)crewSnd(String(m.job?.id).startsWith('arcade')?'arcade':m.f%48===9?'ratchet':'clink',.6)}else{const t=TOOL[m.pose];if(t&&m.f%t[0]===t[1])crewSnd(t[2],t[3])}}
 const crewFrame=m=>!m.path&&m.pose==='under'&&!lying(m)?'kneel'+(m.f>>1)%2:m.path?m.pose+[0,1,2,3][(m.f>>1)%4]:m.pose+(m.pose==='mug'?(m.f%28>20?1:0):m.pose==='stand'?(m.f%16>12?1:0):m.pose==='bang'?(m.f%8>4?1:0):m.pose==='cheer'?((m.f+m.i)>>1)%2:(m.f>>2)%2);
 /* little cartoon marks over a mechanic's head: 5 to 9 pixels wide */
 const EMO={'!':['.yy.','yyyy','yyyy','yyyy','.yy.','....','.yy.','.yy.'],'?':['.www.','ww.ww','...ww','..ww.','..w..','.....','..w..'],hi:['w.w.w','w.w..','www.w','w.w.w','w.w.w'],note:['..www','..w.w','..w.w','www.w','ww.ww','...ww'],star:['...y...','...y...','yyyyyyy','.yyyyy.','..yyy..','.yy.yy.','.y...y.'],pow:['y..y..y','.y.y.y.','..www..','yywwwyy','..www..','.y.y.y.','y..y..y'],drop:['..b.','.bb.','bbbb','bbbb','.bb.']};
