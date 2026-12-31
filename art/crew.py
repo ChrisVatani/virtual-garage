@@ -66,11 +66,12 @@ def crate(H,hip): return [(lambda p:box(p,(-.36,0,hip+.24),(.18,.27,.16),.03),la
 def mug(H,hip): return [(lambda p:np.maximum(np.hypot(p[0]-H[0][0]+.08,p[1]-H[0][1])-.060,abs(p[2]-H[0][2]-.03)-.065),lambda p,n,px:np.where((n[2]>.7),M['tan'],M['red']))]
 def torch(H,hip): return [(lambda p:cap(p,H[0],(H[0][0]-.17,H[0][1],H[0][2]+.07),.032,.048),lambda p,n,px:np.where(p[0]<H[0][0]-.17,M['lamp'],M['yellow']))]
 def under(w,k):
-    """On a creeper with the head and shoulders under a car: only the lower half is drawn. Seen from the feet only."""
-    c=WHO[w]; L=c['leg']; T=[(lambda p:box(p,(-.05,0,.085),(.33,.23,.028),.02),const('red'))]
-    for x in(-.28,.18):
+    """Flat on a creeper, feet towards the viewer. The app draws a jacked-up car over the upper half."""
+    c=WHO[w]; L=c['leg']; T=[(lambda p:box(p,(-.36,0,.085),(.62,.23,.028),.02),const('red'))]
+    for x in(-.86,.18):
         for y in(-.18,.18): T.append((lambda p,x=x,y=y:dist(p,(x,y,.045))-.05,const('tire')))
-    T.append((lambda p:np.maximum(ell(p,(-.16,0,.25),(.33,c['fat']*1.05,c['fat']*.80)),-.36-p[0]),const('paint')))
+    T+=[(lambda p:cap(p,(-.02,0,.23),(-.40,0,.24),c['fat']*.78),lambda p,n,px:np.where(p[0]<-.36,M[c['shirt']],M['paint'])),(lambda p:ell(p,(-.76,0,.27),(.19,.17,.17)),const('skin')),(lambda p:np.maximum(ell(p,(-.80,0,.27),(.20,.19,.19)),p[0]+.80),const('paint'))]
+    for s in(-1,1): T.append((lambda p,s=s:cap(p,(-.42,s*.17,.26),(-.60,s*.10,.46),.055),const(c['shirt'])))
     for s,up in((-1,k),(1,1-k)):
         kn=(.24,s*.13,.42+.10*up); ft=(.24+L*.75+(.10 if up else 0),s*.15,.09+.24*up)
         T+=[(lambda p,kn=kn,s=s:cap(p,(.0,s*.10,.22),kn,.105),const('paint')),(lambda p,kn=kn,ft=ft:cap(p,kn,ft,.095),const('paint')),

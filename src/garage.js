@@ -110,16 +110,16 @@ const depth=p=>{const b=slotUV(p.slot);return b.u+b.v};
 function drawWorld(){ const d=G.d,x=G.world.getContext('2d'); x.clearRect(0,0,d.W,d.H); x.drawImage(G.st,0,0); const list=parked().sort((a,b)=>depth(a)-depth(b)),occ=new Set(list.map(p=>p.slot));
   if(G.drag&&G.drag.slot!=null) bayFill(x,d,G.drag.slot,'rgba(236,210,63,.45)'); else { if(G.hover?.bay!=null&&!occ.has(G.hover.bay)) bayFill(x,d,G.hover.bay,'rgba(255,255,255,.14)'); const s=list.find(p=>p.v.id===ui.sel); if(s) bayFill(x,d,s.slot,'rgba(236,210,63,.38)'); else if(G.hover?.id){const h=list.find(p=>p.v.id===G.hover.id);h&&bayFill(x,d,h.slot,'rgba(255,255,255,.16)')} }
   if(!S.vehicles.size){ bayFill(x,d,2,'rgba(236,210,63,.30)') }
-  for(const p of list){p.up=!(G.drag?.moved&&G.drag.id===p.v.id)&&G.arrive?.id!==p.v.id&&lifted(p.v.id)?isBike(bodyOf(p.v))?14:28:0;p.fp=footprint(p)}
+  for(const p of list){p.up=!(G.drag?.moved&&G.drag.id===p.v.id)&&G.arrive?.id!==p.v.id&&lifted(p.v.id)?isBike(bodyOf(p.v))?14:28:0;p.jk=p.up||G.arrive?.id===p.v.id||G.drag?.moved&&G.drag.id===p.v.id?0:Math.round(G.jk?.[p.v.id]||0);p.fp=footprint(p)}
   const cat=G.props.length&&[.62,4.72];if(cat&&gfx()!=='simple')drawProp(x,d,lively()&&(G.f||0)%64<14?'cat1':'cat',...cat);
   const pos=p=>{let{u,v,dir}=slotUV(p.slot);if(G.arrive?.id===p.v.id){const o=slotUV(p.slot).in?-G.arrive.off:G.arrive.off;if(dir==='u')u+=o;else v+=o}return proj(d,u,v)};
   for(const p of list){ if(G.drag?.moved&&G.drag.id===p.v.id)continue; const[a,b]=pos(p);x.drawImage(shadow(bodyOf(p.v),slotUV(p.slot).dir),Math.round(a)-96,Math.round(b)-56);if(!G.drag?.moved&&G.arrive?.id!==p.v.id)floorFx(x,p,d)}
-  const C=(G.crew||[]).map(m=>({m,at:crewIndex(m,list)})).sort((a,b)=>a.m.u+a.m.v-b.m.u-b.m.v);x.fillStyle='rgba(18,10,28,.45)';for(const{m}of C){const[a,b]=proj(d,m.u,m.v).map(Math.round);x.fillRect(a-7,b-1,14,3);x.fillRect(a-5,b-2,10,5)}
+  const C=(G.crew||[]).map(m=>({m,at:crewIndex(m,list)})).sort((a,b)=>a.m.u+a.m.v-b.m.u-b.m.v);x.fillStyle='rgba(18,10,28,.45)';for(const{m}of C){if(lying(m))continue;const[a,b]=proj(d,m.u,m.v).map(Math.round);x.fillRect(a-7,b-1,14,3);x.fillRect(a-5,b-2,10,5)}
   // night light falls on room and floor; vehicles get one even tint so pools never cut across them
   if(G.lm){x.globalCompositeOperation='multiply';x.drawImage(G.lm,0,0);x.globalCompositeOperation='destination-in';x.drawImage(G.st,0,0);x.globalCompositeOperation='source-over'}
   const vl=G.vl?.width===d.W&&G.vl.height===d.H?G.vl:(G.vl=mkc(d.W,d.H)),y=vl.getContext('2d'); y.globalCompositeOperation='source-over'; y.clearRect(0,0,d.W,d.H);
-  const crewAt=i=>{for(const{m,at}of C)if(at===i){const[a,b]=proj(d,m.u,m.v);y.drawImage(crewSprite(crewFrame(m),m.face,m.i),Math.round(a)-24,Math.round(b)-54)}};
-  list.forEach((p,i)=>{crewAt(i); if(G.drag?.moved&&G.drag.id===p.v.id)return; const[a,b]=pos(p),q=slotUV(p.slot),f=q.dir==='v',bk=isBike(bodyOf(p.v));p.px=Math.round(a)-96;p.py=Math.round(b)-94-p.up;
+  const crewAt=i=>{for(const{m,at}of C)if(at===i&&!lying(m)){const[a,b]=proj(d,m.u,m.v);y.drawImage(crewSprite(crewFrame(m),m.face,m.i),Math.round(a)-24,Math.round(b)-54)}};
+  list.forEach((p,i)=>{crewAt(i); if(G.drag?.moved&&G.drag.id===p.v.id)return; const[a,b]=pos(p),q=slotUV(p.slot),f=q.dir==='v',bk=isBike(bodyOf(p.v));p.px=Math.round(a)-96;p.py=Math.round(b)-94-p.up-p.jk;if(p.jk)drawJack(y,p,d);for(const{m}of C)if(lying(m)&&m.job?.id===p.v.id){const r=rollIn(m),[a,b]=proj(d,m.u+m.job.look[0]*r,m.v+m.job.look[1]*r);y.drawImage(crewSprite(crewFrame(m),m.face,m.i),Math.round(a)-24,Math.round(b)-54)}
     if(p.up){if(bk)drawProp(y,d,'table',q.u,q.v,f);else drawProp(y,d,'post_l',q.u-(f?1.42:0),q.v-(f?0:1.42),f)} y.drawImage(spriteOf(p),p.px,p.py); if(p.up&&!bk)drawProp(y,d,'post_r',q.u+(f?1.42:0),q.v+(f?0:1.42),f)}); crewAt(list.length);
   if(G.drag?.moved){const p=list.find(q=>q.v.id===G.drag.id);if(p){p.px=Math.round(G.drag.wx)-96;p.py=Math.round(G.drag.wy)-94-8;const t=G.drag.slot??p.slot;y.drawImage(shadow(bodyOf(p.v),slotUV(t).dir),p.px,p.py+46);y.drawImage(spriteOf(p,t),p.px,p.py)}}
   if(G.lm){y.globalCompositeOperation='source-atop';y.fillStyle='rgba(34,22,84,.22)';y.fillRect(0,0,d.W,d.H)} x.drawImage(vl,0,0);
@@ -157,7 +157,7 @@ function hit(cx,cy){if(PHONE()){const r=cv().getBoundingClientRect();for(const l
   const b=bayAt(x,y);return b==null?null:{bay:b}}
 function bayAt(x,y){const d=G.d,X=(x-d.ox)*K/A7,s=(y-d.oy)*K/A3,u=(s-X)/2,v=(s+X)/2;const i=G.plan.B.findIndex(b=>Math.abs(u-b.u)<(b.dir==='u'?G.plan.dp:G.plan.w)/2&&Math.abs(v-b.v)<(b.dir==='u'?G.plan.w:G.plan.dp)/2);return i<0?null:i}
 function clampCam(){const D=G.d;G.cam.x=Math.max(0,Math.min(D.W,G.cam.x));G.cam.y=Math.max(0,Math.min(D.H,G.cam.y))}
-function placeLabels(){const L=document.getElementById('labels'),z=G.cam.z;L.classList.toggle('tiny',z<1.6);L.classList.toggle('mini',z<1.05&&PHONE());for(const el of L.children){let p;if(el.dataset.ghost){const{u,v}=slotUV(2);p=proj(G.d,u,v)}else{const q=G.list.find(q=>q.v.id===el.dataset.id);if(!q){el.hidden=true;continue}p=[q.px+96,q.py+94]; const bk=isBike(bodyOf(q.v));p=[p[0]+(bk?14:18)*(slotUV(q.slot).dir==='v'?1:-1),p[1]+(bk?27:32)]}
+function placeLabels(){const L=document.getElementById('labels'),z=G.cam.z;L.classList.toggle('tiny',z<1.6);L.classList.toggle('mini',z<1.05&&PHONE());for(const el of L.children){let p;if(el.dataset.ghost){const{u,v}=slotUV(2);p=proj(G.d,u,v)}else{const q=G.list.find(q=>q.v.id===el.dataset.id);if(!q){el.hidden=true;continue}p=[q.px+96,q.py+94+(q.jk||0)]; const bk=isBike(bodyOf(q.v));p=[p[0]+(bk?14:18)*(slotUV(q.slot).dir==='v'?1:-1),p[1]+(bk?27:32)]}
   const[x,y]=toScreen(...p);el.style.transform=`translate(${Math.round(x)}px,${Math.round(y)}px) translate(-50%,-50%)`}}
 function bindStage(){const c=cv();let d=null,wheel=0,pinch=null;const P=new Map;
   const pt=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
