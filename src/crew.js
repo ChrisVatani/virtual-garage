@@ -38,7 +38,7 @@ const SGN={};
 function sign(k){if(SGN[k])return SGN[k];const c=mkc(11,11),x=c.getContext('2d');SIGNS[k][1].split('|').forEach((r,j)=>[...r].forEach((p,i)=>{if(PIX[p]){x.fillStyle=PIX[p];x.fillRect(i,j,1,1)}}));return SGN[k]=c}
 const signImg=k=>`<img class="pix" src="${sign(k).src||=sign(k).toDataURL()}" alt="">`;
 /* ---------- the crew ---------- one mechanic, plus one more for every size the room has grown */
-const CREW_C=['#3f7fc4','#c8553d','#4f9a48','#d9a520','#7a5cc0','#2f9c95','#c25a92','#5c6b78','#a8763e','#3a56a8','#8aa63a','#b03a48'],SKIN=['6e3b2a96563cc07a54dc9c72f0bd94','4a281c6b3d2a8c553ba87050c49070','8a5644b57d62dba283f0c4a5ffe2cc'].map(s=>s.match(/.{6}/g).map(h=>rgb('#'+h))),MAXCREW=12,CELL=.3;
+const CREW_C=['#3f7fc4','#ffd21f','#3f9c55','#c8553d','#7a5cc0','#2f9c95','#c25a92','#5c6b78','#a8763e','#3a56a8','#8aa63a','#b03a48'],SKIN=['6e3b2a96563cc07a54dc9c72f0bd94','4a281c6b3d2a8c553ba87050c49070','8a5644b57d62dba283f0c4a5ffe2cc'].map(s=>s.match(/.{6}/g).map(h=>rgb('#'+h))),MAXCREW=12,CELL=.3;
 const gfx=()=>S.set.gfx||'full', lively=()=>gfx()==='full'&&!REDUCED();
 function crewSize(){const P=G.plan,seen=new Set;if(G.crewN?.[0]===G.key+P.n)return G.crewN[1];for(let n=1;n<=P.n;n++){const q=plan(n,P.w<2.5,styleNow()).n;if(q<=P.n)seen.add(q)}G.crewN=[G.key+P.n,Math.min(MAXCREW,seen.size)];return G.crewN[1]}
 /* three characters: a round one with a beard, one with a ponytail, a tall one with glasses */

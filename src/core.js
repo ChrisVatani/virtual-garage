@@ -10,8 +10,13 @@ const CAT=Object.fromEntries(CATALOG.map(c=>[c.id,c]));
 const byMake=L=>[...new Set(L.map(c=>c.make))].sort((a,b)=>a.localeCompare(b)).map(m=>[m,L.filter(c=>c.make===m)]);
 const BODIES={sedan:'Sedan / coupe',sports:'Sports car',hatch:'Hatchback',suv:'SUV / MPV',sportbike:'Sport bike',cruiser:'Cruiser'};
 const OWN_ART=['01','02','03','04','05','06','07','08','09','10','11','12','13','14','15','16','17','18','19','20','21','22','23','24','25','26','27'],APPROVED_ART=['01','02','03','04','05','06','07','08','09','10','11','12','13','14','15','16','17','18','19','20','21','22','23','24','25','26','27'];
-const PAINTS=[['White','#f2f2ef'],['Silver','#b9c0c6'],['Grey','#6b7178'],['Black','#101014'],['Red','#c8102e'],['Orange','#e8641b'],['Yellow','#f0c419'],['Green','#1f7a4a'],['Blue','#2f6fb0'],['Purple','#5b3a8c']];
-const RIMS=[['White','#f2f2ef'],['Silver','#c3cad0'],['Gunmetal','#565c66'],['Black','#101014'],['Gold','#c79a3b'],['Bronze','#8a5a34'],['Red','#c8102e'],['Blue','#2f6fb0']];
+const PAINTS=[['White','#f2f2ef'],['Silver','#b9c0c6'],['Grey','#6b7178'],['Black','#101014'],['Beige','#cbb994'],['Gold','#c79a3b'],['Brown','#6a4630'],['Burgundy','#6d1328'],['Red','#c8102e'],['Pink','#e07a9a'],['Orange','#e8641b'],['Yellow','#f0c419'],['Lime','#a5c926'],['Olive','#6c7138'],['Green','#1f7a4a'],['Teal','#138a8a'],['Sky blue','#7fb6dd'],['Blue','#2f6fb0'],['Navy','#1c2f5e'],['Purple','#5b3a8c']];
+const RIMS=[['White','#f2f2ef'],['Silver','#c3cad0'],['Gunmetal','#565c66'],['Black','#101014'],['Champagne','#d9c7a0'],['Gold','#c79a3b'],['Bronze','#8a5a34'],['Copper','#b5653a'],['Burgundy','#6d1328'],['Red','#c8102e'],['Pink','#e07a9a'],['Orange','#e8641b'],['Yellow','#f0c419'],['Green','#1f7a4a'],['Teal','#138a8a'],['Blue','#2f6fb0'],['Navy','#1c2f5e'],['Purple','#5b3a8c']];
+/* one base color, light to dark: 0 = pale, 50 = the color itself, 100 = nearly black */
+const shade=(h,t)=>{const k=Math.abs(t-50)/50*.82,to=t<50?[255,253,248]:[8,7,14];return'#'+[1,3,5].map((i,n)=>Math.round(parseInt(h.slice(i,i+2),16)*(1-k)+to[n]*k).toString(16).padStart(2,'0')).join('')};
+/* finds which base color and shade a saved color came from, so the slider reopens where it was left */
+const toneOf=(c,L)=>{for(const[n,h]of L)if(h===c)return{n,h,t:50};for(const[n,h]of L)for(let t=0;t<=100;t+=2)if(shade(h,t)===c)return{n,h,t};return{n:'',h:c,t:50}};
+const toneName=(c,L)=>{const{n,t}=toneOf(c,L);return n?(t<50?'Light ':t>50?'Dark ':'')+(t===50?n:n.toLowerCase()):c};
 const STATUS={active:'Active',temp:'Temporarily stored',long:'Long-term stored',repair:'Under repair',unroad:'Not roadworthy'};
 const EST={month:['This month',0],mid:['1–3 months ago',60],long:['4+ months ago',120]};
 const SERVICE_CATS=['Oil / filter','Tires','Battery','Brake fluid','Brake pads','Brake discs','Transmission','Differential','Coolant','Spark plugs','Air filter','Suspension','Chain / sprockets','General inspection'];
